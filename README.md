@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 <!-- readme-support-window:badges:start -->
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
-[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.295-green)](./docs/support-matrix.md)
+[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.332-green)](./docs/support-matrix.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
 [![Windows native](https://img.shields.io/badge/windows%20native-2.1.113--2.1.332-green)](./docs/support-matrix.md)
 <!-- readme-support-window:badges:end -->
@@ -28,7 +28,7 @@
 
 ---
 
-> **本 fork 的 Windows x64 适配：** Claude Code `2.1.332` 已在官方程序副本上验证，为部分汉化。安装本 fork 请使用 Release 或检出目录中的 `install.ps1`，不要使用上游的一键安装链接。见[验证结果、安装及后续版本跟进](./docs/windows-2.1.332-local-validation.md)。
+> **本 fork 的 Claude Code `2.1.332` 适配：** 已分别在 [macOS arm64](./docs/macos-2.1.332-local-validation.md) 和 [Windows x64](./docs/windows-2.1.332-local-validation.md) 的官方 CLI 副本上验证，为部分汉化。两个平台共用 `v2.25.0` 的译表。安装请使用本 fork 的 Release 或检出目录：macOS 运行 `bash install.sh`，Windows 运行 `install.ps1`；不要使用上游项目的一键安装链接。
 
 ## 📢 赞助商
 
@@ -188,7 +188,7 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 |------|-----------|------|
 | macOS / Linux / WSL · npm 全局安装 | `2.1.92 - 2.1.112` | 翻译最完整；launcher 启动前自修复 + `session-start` 兜底 |
 | macOS · 官方安装器（native） | `2.1.110 - 2.1.112` | 需要 `node-lief` |
-| macOS · native binary（arm64） | `2.1.113 - 2.1.295` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
+| macOS · native binary（arm64） | `2.1.113 - 2.1.332` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
 | Linux · native binary（x64 glibc） | `2.1.220 - 2.1.285` | 需要 `node-lief >=1.3.0`；未收录版本先本机验证，不含 arm64、musl |
 | Windows · npm（PowerShell） | `2.1.92 - 2.1.112` | 用 install.ps1，需 PowerShell 5.1+ |
 | Windows · native .exe（x64） | `2.1.113 - 2.1.332` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |

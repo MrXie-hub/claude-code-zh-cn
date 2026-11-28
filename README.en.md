@@ -13,7 +13,7 @@ This fork supports only the terminal `claude` command. It does not modify, local
 [![GitHub](https://img.shields.io/badge/GitHub-MrXie--hub%2Fclaude--code--zh--cn-blue?logo=github)](https://github.com/MrXie-hub/claude-code-zh-cn)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
-[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.295-green)](./docs/support-matrix.md)
+[![macOS arm64 2.1.332](https://img.shields.io/badge/macos%20arm64-2.1.332%20partial-green)](./docs/macos-2.1.332-local-validation.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
 [![Windows x64 2.1.332](https://img.shields.io/badge/windows%20x64-2.1.332%20partial-green)](./docs/windows-2.1.332-local-validation.md)
 [![Version](https://img.shields.io/github/v/release/MrXie-hub/claude-code-zh-cn?label=Version&color=blue)](https://github.com/MrXie-hub/claude-code-zh-cn/releases)
@@ -26,7 +26,7 @@ This fork supports only the terminal `claude` command. It does not modify, local
 
 ---
 
-> **Fork compatibility:** Claude Code `2.1.332` has been verified on the official Windows x64 binary with partial Chinese localization. Install this fork from its Release or checkout with `install.ps1`; do not use the upstream one-click installer. See the [validation report](./docs/windows-2.1.332-local-validation.md).
+> **Fork compatibility:** The `v2.25.0` translations were verified on the official Claude Code `2.1.332` binaries for [macOS arm64](./docs/macos-2.1.332-local-validation.md) and [Windows x64](./docs/windows-2.1.332-local-validation.md). Both platforms have partial Chinese coverage. Use this fork’s release or checkout, not the upstream installer: run `bash install.sh` on macOS or `install.ps1` on Windows.
 
 ## 📢 Sponsor
 

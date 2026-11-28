@@ -7,7 +7,8 @@ const { spawnSync } = require('node:child_process');
 const repo = path.resolve(__dirname, '..');
 const unix = process.platform === 'win32' ? '真实 Windows exe 由 native CI 验证' : false;
 function fixture(t) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cczh-prelaunch-test-'));
+  // macOS 的 /var 指向 /private/var；夹具和修复器须用同一物理路径比较文件名。
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'cczh-prelaunch-test-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const root = path.join(tmp, 'plugin'), target = path.join(tmp, 'claude'), state = path.join(tmp, 'state');
   fs.cpSync(path.join(repo, 'plugin'), root, { recursive: true });
