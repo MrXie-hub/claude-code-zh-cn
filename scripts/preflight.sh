@@ -93,6 +93,7 @@ run bash -n uninstall.sh
 run bash -n doctor.sh
 run bash -n install-remote.sh
 run bash -n uninstall-remote.sh
+run bash -n scripts/verify-native-upgrade.sh
 run bash -n plugin/bin/doctor
 run bash -n plugin/bin/claude-launcher
 run bash -n plugin/hooks/session-start
@@ -127,6 +128,8 @@ run node --check scripts/verify-upstream-compat.js
 run node --check scripts/verify-native-install.js
 run node --check scripts/patch-bytecode.js
 run node --check plugin/scripts/patch-bytecode.js
+run node --check scripts/patch-aot.js
+run node --check plugin/scripts/patch-aot.js
 run node --check scripts/zh-cn-doctor.js
 run node --check plugin/skill-i18n/scan.js
 run node --check plugin/skill-i18n/translate.js

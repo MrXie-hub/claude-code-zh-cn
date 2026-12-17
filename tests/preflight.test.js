@@ -26,6 +26,7 @@ test("preflight script is the local entrypoint for repo checks", () => {
   for (const snippet of [
     "bash -n install.sh",
     "bash -n uninstall.sh",
+    "bash -n scripts/verify-native-upgrade.sh",
     "bash -n doctor.sh",
     "bash -n plugin/bin/doctor",
     "bash -n plugin/bin/claude-launcher",

@@ -80,7 +80,11 @@ CI 有两道检查：
 
 ## 原生安装流程验证
 
-候选版本先运行 `scripts/verify-upstream-compat.js`，通过后更新支持清单。CI 对字节码版本额外传入 `--verify-install`，在隔离用户目录及官方程序副本上检查完整安装、诊断、重复安装和卸载；未进入 Linux 支持清单的版本不能用此步骤宣称安装成功。
+候选版本先运行 `scripts/verify-upstream-compat.js`，通过后更新支持清单。字节码和 AOT 构建都要额外传入 `--verify-install`，在隔离用户目录及官方程序副本上检查完整安装、诊断、重复安装和卸载；未进入 Linux 支持清单的版本不能用此步骤宣称安装成功。
+
+macOS arm64 的 `aot` 与旧 `bytecode` 不共用字符串布局。AOT 只接受已核实的原件 SHA-256；更换构建时必须重新核对显示常量的编号、英文全文和引用用途。不要把 `__bun_data` 当作旧的 `__bun`，也不要对 AOT 执行源码提取或重打包。候选报告须包含 `aotTranslations.checkedConstants`、`aotLifecycle.codeUnchanged` 和实际运行结果；静态匹配不能作为推广证据。
+
+`scripts/verify-native-upgrade.sh` 先验证升级到当前平台已收录的最高版本，必须由启动器重新汉化并在卸载后还原原件。若 npm `latest` 不同，再单独跑一次升级。只有清单外且探测为 `unknown` 的构建才检查保留原版：启动器的帮助和版本必须与官方一致，升级和卸载均不得改写新程序。已收录版本和可识别的布局仍须成功汉化，不能用保留原版替代通过。
 
 ## 发布状态校验
 

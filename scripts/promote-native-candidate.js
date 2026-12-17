@@ -299,7 +299,15 @@ function validateCandidate(config, payload, platformName) {
     reasons.push(`native package boundary failed: expected ${expectedPackage}, got ${native.packageName}`);
   }
 
-  if (native.container === "bytecode") {
+  if (native.container === "aot") {
+    const proof = native.aotTranslations;
+    if (native.platform !== "darwin-arm64" || native.aotPatch !== "ok" || proof?.aotFormat !== 6 ||
+        proof.patched !== result.patchCount || !Number.isInteger(proof.checkedConstants) || proof.checkedConstants < result.patchCount ||
+        ["noMatch", "repeat", "uninstall", "codeUnchanged", "install", "doctor", "reinstall", "prelaunchReinstall"]
+          .some(check => native.aotLifecycle?.[check] !== "ok")) {
+      reasons.push("native AOT patch evidence missing or inconsistent");
+    }
+  } else if (native.container === "bytecode") {
     if (native.bytecodePatch !== "ok" || native.bytecodeTranslations?.patched !== result.patchCount ||
         ["noMatch", "repeat", "uninstall"].some(check => native.bytecodeLifecycle?.[check] !== "ok")) {
       reasons.push("native bytecode patch evidence missing or inconsistent");

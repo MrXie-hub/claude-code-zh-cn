@@ -12,7 +12,10 @@ const repo = path.resolve(__dirname, "..");
 const { withWindowsFileRetry } = require("../bun-binary-io.js");
 const source = process.argv[2];
 const nextSource = process.argv[3];
-if (!source) throw new Error("Usage: node scripts/verify-native-install.js <official-binary>");
+const checkLatest = process.argv[4] === "--check-latest";
+if (!source || (process.argv[4] && !checkLatest) || process.argv.length > 5) {
+  throw new Error("Usage: node scripts/verify-native-install.js <official-binary> [<next-binary> [--check-latest]]");
+}
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cczh-real-install-"));
 const home = path.join(tmp, "home");
 const bin = path.join(tmp, "bin with spaces");
@@ -61,28 +64,47 @@ try {
   installer("install");
   assert.equal(hash(), patched, "reinstall must produce the same executable");
   const launcher = windows
-    ? () => run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(env.ZH_CN_LAUNCHER_BIN_DIR, "claude.ps1"), "--help"])
-    : () => run("bash", [path.join(env.ZH_CN_LAUNCHER_BIN_DIR, "claude"), "--help"]);
+    ? (flag = "--help") => run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(env.ZH_CN_LAUNCHER_BIN_DIR, "claude.ps1"), flag])
+    : (flag = "--help") => run("bash", [path.join(env.ZH_CN_LAUNCHER_BIN_DIR, "claude"), flag]);
   // 同版本重装覆盖汉化后，不运行安装器，只通过用户启动入口修复。
   withWindowsFileRetry(() => fs.copyFileSync(source, target));
   assert.equal(hash(), original);
   assert.match(launcher(), /[\u3400-\u9fff]/u);
   assert.notEqual(hash(), original);
+  let upgrade;
   if (nextSource) {
     const update = target + ".update";
     fs.copyFileSync(nextSource, update);
     fs.chmodSync(update, 0o755);
     withWindowsFileRetry(() => fs.renameSync(update, target));
     original = hash();
-    assert.match(launcher(), /[\u3400-\u9fff]/u);
-    assert.notEqual(hash(), original, "new upstream version must be patched without reinstalling the plugin");
-    assert.equal(run(target, ["--version"]), run(nextSource, ["--version"]));
+    const versionOutput = run(nextSource, ["--version"]);
+    const version = versionOutput.match(/^(\d+\.\d+\.\d+)\b/)?.[1];
+    assert.ok(version, "cannot identify the upstream version");
+    const { isSupportedNativeVersion, nativePlatformForTarget } = require("./zh-cn-doctor.js");
+    const supported = isSupportedNativeVersion(version, require("../plugin/support-window.json"), nativePlatformForTarget(target));
+    // 先判定布局，不能因启动器打补丁失败而改判为保留原件。
+    const preserve = checkLatest && !supported &&
+      run(process.execPath, [path.join(repo, "bun-binary-io.js"), "probe", target]).trim() === "unknown";
+    if (preserve) {
+      const help = run(target, ["--help"]);
+      assert.match(help, /--model\b/);
+      assert.equal(launcher().replace(/\s+/g, " ").trim(), help.replace(/\s+/g, " ").trim());
+      assert.equal(launcher("--version").trim(), versionOutput.trim());
+      assert.equal(hash(), original, "launcher must preserve an unrecognized upstream build");
+      upgrade = "unrecognized-original-preserved";
+    } else {
+      assert.match(launcher(), /[\u3400-\u9fff]/u);
+      assert.notEqual(hash(), original, "new upstream version must be patched without reinstalling the plugin");
+      upgrade = "ok";
+    }
+    assert.equal(run(target, ["--version"]), versionOutput);
   }
   installer("uninstall");
   assert.equal(hash(), original, "uninstall must restore the exact original bytes");
   assert.equal(fs.existsSync(target + ".zh-cn-backup"), false);
   assert.equal(fs.existsSync(plugin), false);
-  process.stdout.write(JSON.stringify({ install: "ok", doctor: "ok", reinstall: "ok", prelaunchReinstall: "ok", ...(nextSource ? { upgrade: "ok" } : {}), uninstall: "ok" }) + "\n");
+  process.stdout.write(JSON.stringify({ install: "ok", doctor: "ok", reinstall: "ok", prelaunchReinstall: "ok", ...(upgrade ? { upgrade } : {}), uninstall: "ok" }) + "\n");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

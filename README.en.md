@@ -13,7 +13,7 @@ This fork supports only the terminal `claude` command. It does not modify, local
 [![GitHub](https://img.shields.io/badge/GitHub-MrXie--hub%2Fclaude--code--zh--cn-blue?logo=github)](https://github.com/MrXie-hub/claude-code-zh-cn)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
-[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.295-green)](./docs/support-matrix.md)
+[![macOS arm64 2.1.351](https://img.shields.io/badge/macos%20arm64-2.1.351%20partial-green)](./docs/macos-2.1.351-local-validation.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
 [![Windows x64 2.1.332](https://img.shields.io/badge/windows%20x64-2.1.332%20partial-green)](./docs/windows-2.1.332-local-validation.md)
 [![Version](https://img.shields.io/github/v/release/MrXie-hub/claude-code-zh-cn?label=Version&color=blue)](https://github.com/MrXie-hub/claude-code-zh-cn/releases)
@@ -26,7 +26,9 @@ This fork supports only the terminal `claude` command. It does not modify, local
 
 ---
 
-> **Fork compatibility:** Claude Code `2.1.332` has been verified on the official Windows x64 binary with partial Chinese localization. Install this fork from its Release or checkout with `install.ps1`; do not use the upstream one-click installer. See the [validation report](./docs/windows-2.1.332-local-validation.md).
+> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md):** Plugin `2.26.0` on this branch translates 1,013 display strings in the official CLI build. All 11 help commands exited successfully. Coverage is partial. Versions `2.1.333` through `2.1.350` were not verified. Earlier `2.1.332` results: [macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md).
+>
+> **Installing the `2.1.351` translations:** Run `bash install.sh` from a checkout containing this change. The remote installer follows published releases; `v2.25.0` does not include the AOT handler. On Windows, use this fork’s `install.ps1` as described below.
 
 ## 📢 Sponsor
 
@@ -50,7 +52,7 @@ We recommend Infistar's API proxy service:
 
 ## 🧐 Why build this?
 
-Anthropic's Claude Code CLI is arguably the coolest terminal AI agent out there. But all UI strings are hardcoded into a monolithic 13MB bundle, with zero i18n infrastructure in sight.
+Claude Code CLI stores its interface text in different formats across releases, including JavaScript source, Bun bytecode and Bun AOT images. A new binary layout needs separate validation; see the [support matrix](./docs/support-matrix.md) for tested builds.
 
 Writing code is painful enough — why should you stare at cold English loading messages while waiting for an agent?
 
@@ -150,15 +152,15 @@ Claude Code's creators packed the loading spinner with hilarious verbs (`Flibber
 
 ## 🛠️ Under the Hood: Non-Destructive Architecture
 
-How do you translate a 13MB compiled CLI safely without risking corruption?
+The plugin separates user preferences from version-specific UI translations:
 
 1. **Layer 1: Native Settings** (`settings.json`): Configures spinner verbs, tips, and language preferences. Survives upstream updates.
 2. **Layer 2: Hook System**: Intercepts notifications and session initialization.
 3. **Layer 3: Official Plugin System**: Delivers Chinese output styles natively.
-4. **Layer 4: AST-Safe String Patcher**:
-   - Accurately targets double-quoted string literals; never modifies code logic, comments, or regexes.
-   - Always operates against a pristine upstream backup — zero "patches on top of patches".
-   - Runs syntax verification and CLI health checks. If an unverified upstream update introduces unexpected formats, it gracefully falls back to English without ever crashing Claude Code.
+4. **Layer 4: Build-specific UI patching**:
+   - Selects a source, bytecode or AOT handler. The macOS arm64 AOT handler checks the original build hash and redirects matched display constants without overwriting shared text, identifier data or executable code.
+   - Creates a candidate from the original and checks the CLI version and Chinese help before replacement. On macOS the modified copy is signed locally, not by the vendor.
+   - Refuses to patch unknown AOT builds. A matching string count is not a translation coverage percentage.
 
 ---
 
@@ -167,7 +169,7 @@ How do you translate a 13MB compiled CLI safely without risking corruption?
 <details>
 <summary><b>Will upstream Claude Code updates break this?</b></summary>
 
-No. Layers 1–3 persist across updates. When a new binary is detected, Layer 4 automatically tests itself before applying patches. Even if an untested update changes structural layout, it cleanly preserves or reverts to the original English binary so your CLI stays 100% operational.
+Layers 1–3 are separate from the binary patch. A CLI update can restore the English interface. With the launcher enabled, the plugin tries compatible patches on a copy and checks it before replacing the executable. Unknown AOT builds are left untouched until their original hash and display constants have been verified.
 </details>
 
 <details>

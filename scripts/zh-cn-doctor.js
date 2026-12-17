@@ -19,6 +19,7 @@ const PATCH_REVISION_FILES = [
   "bun-binary-io.js",
   "compute-patch-revision.sh",
   "scripts/patch-bytecode.js",
+  "scripts/patch-aot.js",
   "scripts/native-repair.js",
 ];
 const NPM_RESIDUE_PROBES = [
@@ -328,7 +329,7 @@ function probeNativeContainerLayout(bunBinaryIoPath, target) {
     return "";
   }
   const value = String(result.stdout || "").trim();
-  return value === "bytecode" || value === "source-js" ? value : "";
+  return ["bytecode", "aot", "source-js"].includes(value) ? value : "";
 }
 
 function isExecutableFile(target) {
@@ -792,9 +793,8 @@ function runDoctor(options = {}) {
     const nativePlatform = options.nativePlatform || nativePlatformForTarget(target);
     const supported = isSupportedNativeVersion(cliVersion, support, nativePlatform);
     const liefOk = checkNodeLief(bunBinaryIoPath);
-    const bytecodeContainer =
-      liefOk && probeNativeContainerLayout(bunBinaryIoPath, target) === "bytecode";
-    if (bytecodeContainer) {
+    const layout = liefOk && probeNativeContainerLayout(bunBinaryIoPath, target);
+    if (layout === "bytecode" || layout === "aot") {
       const currentHash = nativeBinaryHash(bunBinaryIoPath, target);
       const currentRevision = computePatchRevision(pluginRoot);
       verifiedNativeReceipt = currentNativeReceipt(bunBinaryIoPath, target, cliVersion, currentRevision, currentHash);
@@ -802,7 +802,8 @@ function runDoctor(options = {}) {
         Boolean(marker.hash && currentHash && marker.hash === currentHash) &&
         Boolean(marker.revision && currentRevision && marker.revision === currentRevision));
       layer4Status = verifiedNativeReceipt ? "partial" : current ? (supported ? "ok" : "provisional") : "needed";
-      layer4Detail = `native ${cliVersion || "unknown"} 字节码汉化：` +
+      const engineName = layout === "aot" ? "Bun AOT" : "字节码";
+      layer4Detail = `native ${cliVersion || "unknown"} ${engineName}汉化：` +
         (verifiedNativeReceipt ? `已验证补丁 ${verifiedNativeReceipt.patched} 处；可见英文覆盖需另行审计` : current ? "当前版本、文件校验值与翻译规则记录一致" : "尚未执行或汉化记录已失效");
       add("layer4", "Layer 4（UI 硬编码）", current && supported ? "ok" : "warn", layer4Detail);
       if (verifiedNativeReceipt && !fs.existsSync(markerFile)) {
@@ -811,7 +812,7 @@ function runDoctor(options = {}) {
       }
       if (!current) {
         const installer = nativePlatform === "win32-x64" ? "install.ps1" : "./install.sh";
-        recommendations.push(`关闭 Claude Code 后重跑 ${installer}，执行字节码汉化与启动自检`);
+        recommendations.push(`关闭 Claude Code 后重跑 ${installer}，执行${engineName}汉化与启动自检`);
       }
       if (!supported) recommendations.push("当前版本尚未纳入本平台已发布支持窗口，本机通过不等于完整中文覆盖");
     } else if (!supported && marker.kind === "native" && marker.version === cliVersion && marker.provisional) {

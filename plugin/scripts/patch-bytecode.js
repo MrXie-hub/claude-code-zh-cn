@@ -212,6 +212,9 @@ const POOL_TRANSLATIONS = new Map([
   ["[View Tab]", "[查看页]"],
   ["Move per-machine sections (cwd, env info, memory paths, git status) from the system prompt into the first user message. Improves cross-user prompt-cache reuse. Only applies with the default system prompt (ignored with --system-prompt).", "将本机信息从系统提示移到首条消息，复用提示缓存。仅默认提示生效；--system-prompt 下忽略。"],
   ["When resuming, create a new session ID instead of reusing the original (use with --resume or --continue)", "恢复时创建新会话 ID，不复用原 ID（配合 --resume 或 --continue）"],
+  // 保留旧字节码的窄槽短译，AOT 可使用主表中带全部参数的版本。
+  ["Forward subagent text and thinking blocks as assistant/user messages with parent_tool_use_id set (only works with --print and --output-format=stream-json)", "把 subagent 文本和 thinking 块以 parent_tool_use_id 转发（需 --print 与 stream-json）"],
+  ["Re-emit user messages from stdin back on stdout for acknowledgment (only works with --input-format=stream-json and --output-format=stream-json)", "把 stdin 用户消息回显到 stdout 作确认（需 stream-json 输入与输出）"],
   ["Include partial message chunks as they arrive (only works with --print and --output-format=stream-json)", "输出实时消息片段（需 --print 和 --output-format=stream-json）"],
   ["Fetch a plugin .zip from a URL for this session only (repeatable: --plugin-url A --plugin-url B)", "仅本次会话从 URL 加载插件 .zip（可重复指定 --plugin-url）"],
   ["Only use MCP servers from --mcp-config, ignoring all other MCP configurations", "仅用 --mcp-config 的 MCP 服务，忽略其他配置"],
@@ -261,7 +264,7 @@ const POOL_TRANSLATIONS = new Map([
   ["\n\nOriginal prompt: ", "\n\n原始输入："],
 ]);
 
-function patchStringPool(buffer, translations, { mainTableOnly = false } = {}) {
+function translationTable(translations, { mainTableOnly = false, preferFull = false } = {}) {
   if (!Array.isArray(translations)) throw new Error("翻译表必须是数组");
   const table = new Map();
   const protectedText = new Set(translations.filter(t => t?.skipPatch).map(t => t.en));
@@ -281,10 +284,18 @@ function patchStringPool(buffer, translations, { mainTableOnly = false } = {}) {
       if (!table.has(item.en) && !protectedText.has(item.en)) table.set(item.en, item.zh);
     }
     // 池内专用译文直接写入池表（可覆盖主表同名值）；协议/逻辑守卫优先级最高。
-    for (const [en, zh] of POOL_TRANSLATIONS) {
+    const entries = preferFull ? [...POOL_TRANSLATIONS, ...require("./patch-aot.js").DISPLAY_FRAGMENTS] : POOL_TRANSLATIONS;
+    for (const [en, zh] of entries) {
+      // AOT 不受传统窄槽的长度限制，优先保留含参数、示例和安全说明的完整译文。
+      if (preferFull && table.has(en)) continue;
       if (!protectedText.has(en) && !PROTOCOL_FRAGMENTS.has(en) && !LOGIC_CONSUMED_FRAGMENTS.has(en)) table.set(en, zh);
     }
   }
+  return table;
+}
+
+function patchStringPool(buffer, translations, { mainTableOnly = false } = {}) {
+  const table = translationTable(translations, { mainTableOnly });
   const lengths = new Set([...table.keys()].map(en => en.length));
   const found = new Set();
   let patched = 0, tooLong = 0;
@@ -325,10 +336,11 @@ function patchStringPool(buffer, translations, { mainTableOnly = false } = {}) {
   return { patched, notFound: table.size - found.size, tooLong };
 }
 
-function readContainer(binaryPath) {
+function readContainer(binaryPath, file) {
   const lief = io.loadNodeLief();
   if (!lief) throw new Error("native patch 需要 node-lief");
-  const parsed = io.extractNativeBun(lief, binaryPath);
+  const parsed = io.extractNativeBun(lief, binaryPath, { allowAot: true, file });
+  if (parsed.aot) return parsed;
   const entry = io.findClaudeModule(parsed.bunData, parsed.bunOffsets, parsed.moduleStructSize);
   if (!entry || !io.claudeBytecodeGuardReason(entry)) throw new Error("当前程序不是已识别的 Bun bytecode 容器");
   return { ...parsed, bunData: Buffer.from(parsed.bunData) };
@@ -704,24 +716,35 @@ function patchBinary(binaryPath, translations, { dryRun = false, mainTableOnly =
   const backupPath = binaryPath + ".zh-cn-backup";
   const sameVersionBackup = fs.existsSync(backupPath) && io.readExecutableVersion(backupPath) === version;
   const sourcePath = sameVersionBackup ? backupPath : binaryPath;
-  const { bunData, format, bunOffsets, moduleStructSize } = readContainer(sourcePath);
   const original = fs.readFileSync(sourcePath);
+  const { bunData, format, bunOffsets, moduleStructSize, aot } = readContainer(sourcePath, original);
   const sourceHash = crypto.createHash("sha256").update(original).digest("hex");
-  const payloadOffset = original.indexOf(bunData);
-  if (payloadOffset < 0 || original.indexOf(bunData, payloadOffset + 1) !== -1) {
-    throw new Error("无法唯一定位 Bun 数据，未改动文件");
-  }
-  const summary = patchStringPool(bunData, translations, { mainTableOnly });
   const context = { format, version, sourceHash };
-  const sourceSummary = mainTableOnly ? { sourceModules: 0, sourceReplacements: 0 } : format === "MachO"
-    ? patchMacDisplayModules(bunData, bunOffsets, moduleStructSize, translations, context)
-    : patchWin289DisplayModules(bunData, bunOffsets, moduleStructSize, translations, context);
+  let payload, payloadOffset, summary;
+  let sourceSummary = { sourceModules: 0, sourceReplacements: 0 };
+  if (aot) {
+    const table = translationTable(translations, { mainTableOnly, preferFull: true });
+    const result = require("./patch-aot.js").patchAot(aot.image, table, context);
+    payload = result.data;
+    payloadOffset = aot.offset;
+    summary = result.summary;
+  } else {
+    payload = bunData;
+    payloadOffset = original.indexOf(bunData);
+    if (payloadOffset < 0 || original.indexOf(bunData, payloadOffset + 1) !== -1) {
+      throw new Error("无法唯一定位 Bun 数据，未改动文件");
+    }
+    summary = patchStringPool(bunData, translations, { mainTableOnly });
+    if (!mainTableOnly) sourceSummary = format === "MachO"
+      ? patchMacDisplayModules(bunData, bunOffsets, moduleStructSize, translations, context)
+      : patchWin289DisplayModules(bunData, bunOffsets, moduleStructSize, translations, context);
+  }
   if (dryRun) return { ...summary, ...sourceSummary, version, mode: "dry-run" };
   if (!summary.patched) throw new Error("没有命中可翻译的字节码条目，未改动文件");
-  bunData.copy(original, payloadOffset);
-  const current = fs.readFileSync(binaryPath);
-  const currentPayload = current.subarray(payloadOffset, payloadOffset + bunData.length);
-  if (sameVersionBackup && currentPayload.equals(bunData)) return { ...summary, ...sourceSummary, version, backup: backupPath, changed: false };
+  if (sameVersionBackup && fs.readFileSync(binaryPath).subarray(payloadOffset, payloadOffset + payload.length).equals(payload)) {
+    return { ...summary, ...sourceSummary, version, backup: backupPath, changed: false };
+  }
+  payload.copy(original, payloadOffset);
 
   const tempDir = fs.mkdtempSync(path.join(path.dirname(binaryPath), ".zh-cn-bytecode-"));
   const candidate = path.join(tempDir, format === "PE" ? "claude.exe" : "claude");
@@ -729,7 +752,16 @@ function patchBinary(binaryPath, translations, { dryRun = false, mainTableOnly =
     fs.writeFileSync(candidate, original, { mode: fs.statSync(binaryPath).mode });
     if (format === "MachO") io.signAndVerifyMachO(candidate);
     if (io.readExecutableVersion(candidate) !== version) throw new Error("汉化副本启动自检失败，未改动原文件");
-    const help = execFileSync(candidate, ["--help"], { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"] });
+    const helpHome = path.join(tempDir, "home");
+    fs.mkdirSync(helpHome);
+    const help = execFileSync(candidate, ["--help"], {
+      encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"], cwd: tempDir,
+      env: { ...process.env, HOME: helpHome, USERPROFILE: helpHome, CLAUDE_CONFIG_DIR: path.join(helpHome, ".claude"),
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1" },
+    });
+    if (aot && (!/JSON\s+Schema/.test(help) || ["--model", "--print", "ANTHROPIC_API_KEY", "stream-json", "MCP"].some(token => !help.includes(token)))) {
+      throw new Error("Bun AOT 主帮助缺少必要参数或协议标识，未改动原文件");
+    }
     if (!/[\u3400-\u9fff]/u.test(help)) throw new Error("汉化副本帮助界面未出现中文，未改动原文件");
     if (!sameVersionBackup) io.withWindowsFileRetry(() => fs.copyFileSync(binaryPath, backupPath));
     io.withWindowsFileRetry(() => fs.renameSync(candidate, binaryPath));
