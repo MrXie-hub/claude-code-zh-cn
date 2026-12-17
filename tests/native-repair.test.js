@@ -42,7 +42,7 @@ if(require.main===module){
 const [cmd,file,out]=process.argv.slice(2);
 if(cmd==='detect') process.stdout.write('native-bun:'+fs.realpathSync(file));
 else if(cmd==='version') process.stdout.write(version(file));
-else if(cmd==='probe') process.stdout.write('source-js');
+else if(cmd==='probe') process.stdout.write(process.env.TEST_UNKNOWN_LAYOUT ? 'unknown' : 'source-js');
 else if(cmd==='extract') fs.copyFileSync(file,out);
 else if(cmd==='repack') {fs.copyFileSync(out,file); if(process.env.TEST_UPDATE_TARGET) fs.writeFileSync(process.env.TEST_UPDATE_TARGET, 'upstream update');}
 else process.exit(1);
@@ -287,6 +287,24 @@ test('standalone installation does not select an unconfirmed old marketplace pay
   assert.equal(result.status,0);
   assert.equal(result.stdout,legacy);
 });
+test('launcher preserves an unknown upstream upgrade and uninstall never rolls it back', { skip: unix }, t => {
+  const f = fixture(t);
+  assert.equal(f.run().status, 0);
+  const replacement = f.original('9.0.1');
+  fs.writeFileSync(f.target, replacement);
+  const env = { ...f.env, ZH_CN_REAL_CLAUDE: f.target, TEST_UNKNOWN_LAYOUT: '1' };
+  for (const [arg, expected] of [['--help', 'English help'], ['--version', '9.0.1 (Claude Code)']]) {
+    const result = spawnSync('bash', [path.join(f.root, 'bin/claude-launcher'), arg], { env, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /新版程序结构尚未适配/);
+    assert.equal(result.stdout.trim(), expected);
+    assert.equal(fs.readFileSync(f.target, 'utf8'), replacement);
+  }
+  assert.equal(require('../scripts/patch-bytecode.js').restoreBinary(f.target).preservedCurrent, true);
+  assert.equal(fs.readFileSync(f.target, 'utf8'), replacement);
+  assert.equal(fs.existsSync(f.target + '.zh-cn-backup'), false);
+});
+
 test('uninstall preserves a same-version upstream reinstall instead of restoring an older build', {skip:unix}, t => {
   const f=fixture(t);
   assert.equal(f.run().status,0);

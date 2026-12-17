@@ -93,6 +93,7 @@ run bash -n uninstall.sh
 run bash -n doctor.sh
 run bash -n install-remote.sh
 run bash -n uninstall-remote.sh
+run bash -n scripts/verify-native-upgrade.sh
 run bash -n plugin/bin/doctor
 run bash -n plugin/bin/claude-launcher
 run bash -n plugin/hooks/session-start
