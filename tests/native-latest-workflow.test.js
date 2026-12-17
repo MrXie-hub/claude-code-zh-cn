@@ -74,7 +74,7 @@ test("native latest candidate workflow promotes support evidence without forcing
 
   assert.match(
     workflow,
-    /node\s+scripts\/verify-upstream-compat\.js\s+--baseline\s+"\$\{VERSION\}"\s+--skip-latest\s+--native-macos-arm64\s+--json/
+    /node\s+scripts\/verify-upstream-compat\.js\s+--baseline\s+"\$\{VERSION\}"\s+--skip-latest\s+--native-macos-arm64\s+--json\s+--verify-install/
   );
   assert.match(workflow, /actions\/upload-artifact@v\d+/);
   assert.match(workflow, /path:\s*\$\{\{\s*steps\.verify\.outputs\.json_path\s*\}\}/);

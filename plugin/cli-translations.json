@@ -3067,7 +3067,7 @@
   },
   {
     "en": "Forward subagent text and thinking blocks as assistant/user messages with parent_tool_use_id set (only works with --print and --output-format=stream-json)",
-    "zh": "把 subagent 文本和 thinking 块以 parent_tool_use_id 转发（需 --print 与 stream-json）"
+    "zh": "将子代理文本和思考块转发为带有 parent_tool_use_id 的 assistant/user 消息（需 --print 和 --output-format=stream-json）"
   },
   {
     "en": "Free space:",
@@ -5150,7 +5150,7 @@
   },
   {
     "en": "Re-emit user messages from stdin back on stdout for acknowledgment (only works with --input-format=stream-json and --output-format=stream-json)",
-    "zh": "把 stdin 用户消息回显到 stdout 作确认（需 stream-json 输入与输出）"
+    "zh": "将 stdin 的用户消息回显到 stdout 以确认接收（需 --input-format=stream-json 和 --output-format=stream-json）"
   },
   {
     "en": "Read aborted",
@@ -9325,5 +9325,345 @@
   {
     "en": "Accept the marketplace-declared command (a command-source install, or the headersHelper that fetches the archive) whose sha256 a previous --json run reported as shownCommand.sha256; counts as -y for exactly that command, for that plugin and marketplace catalog, and nothing else. If either changed (a refresh that moved the catalog counts), the run refuses and reports the command again, to be shown to a person again",
     "zh": "接受插件市场声明的命令（命令来源安装，或获取压缩包的 headersHelper）；其 sha256 必须与此前 --json 报告的 shownCommand.sha256 一致。仅对此命令、此插件和对应市场目录视同 -y 确认，不授权其他内容。若命令或目录有变动（刷新导致目录变化也算），会拒绝运行并重新报告命令，供用户再次确认"
+  },
+  {
+    "en": "Check the health of your Claude Code installation. Reads settings files in the current directory without a trust prompt.",
+    "zh": "检查 Claude Code 的安装状态。会读取当前目录的设置文件，不会先询问你是否信任该目录。"
+  },
+  {
+    "en": "Control local sessions from claude.ai/code or the Claude mobile app",
+    "zh": "通过 claude.ai/code 或 Claude 移动应用控制本地会话"
+  },
+  {
+    "en": "Reset auto mode to its defaults by removing the autoMode section from your user settings file",
+    "zh": "从用户设置文件中移除 autoMode 配置，将自动模式恢复为默认值"
+  },
+  {
+    "en": "Sign in to your organization's gateway through its identity provider",
+    "zh": "通过组织的身份提供商登录组织网关"
+  },
+  {
+    "en": "Install the Claude Code native build. Use [target] to pick a version (stable, latest, or a version number)",
+    "zh": "安装 Claude Code 原生版本。用 [target] 选择版本（stable、latest 或具体版本号）"
+  },
+  {
+    "en": "Print the auto mode config in use as JSON: your settings where set, defaults otherwise",
+    "zh": "以 JSON 输出当前生效的自动模式配置：已设置的项使用你的值，其余使用默认值"
+  },
+  {
+    "en": "Inspect or reset auto mode configuration",
+    "zh": "查看或重置自动模式配置"
+  },
+  {
+    "en": "Check for updates and install if available; package-manager installs update through the package manager",
+    "zh": "检查并安装可用更新；通过包管理器安装的版本由包管理器更新"
+  },
+  {
+    "en": "Install even if already installed",
+    "zh": "即使已安装也重新安装"
+  },
+  {
+    "en": "Output as plain text",
+    "zh": "以纯文本输出"
+  },
+  {
+    "en": "Run these checks (comma or space-separated) and exit without starting. Available: config",
+    "zh": "运行指定检查后退出，不启动会话。用逗号或空格分隔；可选值：config"
+  },
+  {
+    "en": "Write the result as one JSON line",
+    "zh": "将结果输出为一行 JSON"
+  },
+  {
+    "en": "Alias for --remote-control",
+    "zh": "--remote-control 的别名"
+  },
+  {
+    "en": "Create a git worktree for this session (optionally named)",
+    "zh": "为本次会话创建 Git 工作树（可指定名称）"
+  },
+  {
+    "en": "Restore files to how they were at this user message and exit (requires --resume)",
+    "zh": "将文件恢复到这条用户消息发送时的状态并退出（需配合 --resume）"
+  },
+  {
+    "en": "Settings file or JSON string to load more settings from",
+    "zh": "从指定的设置文件或 JSON 字符串加载额外设置"
+  },
+  {
+    "en": "Override the verbose setting",
+    "zh": "覆盖详细输出设置"
+  },
+  {
+    "en": "Stop after this many turns (only works with --print)",
+    "zh": "达到指定轮数后停止（仅 --print 有效）"
+  },
+  {
+    "en": "Built-in tools to make available: \"\" for none, \"default\" for the default set, or tool names (e.g. \"Bash,Edit,Read\")",
+    "zh": "指定可用的内置工具：\"\" 表示全部禁用，\"default\" 使用默认集合，也可列出工具名（如 \"Bash,Edit,Read\"）"
+  },
+  {
+    "en": "Turn on the advisor tool with this model (alias or full ID)",
+    "zh": "用指定模型启用 advisor 工具（可用别名或完整 ID）"
+  },
+  {
+    "en": "MCP tool to use for permission prompts (only works with --print)",
+    "zh": "处理权限确认的 MCP 工具（仅 --print 有效）"
+  },
+  {
+    "en": "Branch, tag, or SHA to check out in the session; defaults to your current branch. Requires --cloud or --environment.",
+    "zh": "会话要检出的分支、标签或 SHA，默认为当前分支。需配合 --cloud 或 --environment。"
+  },
+  {
+    "en": "Don't save sessions to disk; they can't be resumed (only works with --print)",
+    "zh": "不将会话保存到磁盘，之后无法恢复（仅 --print 有效）"
+  },
+  {
+    "en": "Enable debug mode with optional category filtering (e.g., --debug=hooks,mcp or --debug='!hooks,!mcp')",
+    "zh": "启用调试模式，可按类别筛选（如 --debug=hooks,mcp 或 --debug='!hooks,!mcp'）"
+  },
+  {
+    "en": "Model for the current session. Use an alias for the latest model (e.g. 'fable', 'opus', or 'sonnet') or a model's full name.",
+    "zh": "当前会话使用的模型。可指定最新版别名（如 'fable'、'opus' 或 'sonnet'）或模型全名。"
+  },
+  {
+    "en": "MCP servers whose channel notifications (inbound push) should register this session. Space-separated server names.",
+    "zh": "为本次会话注册频道通知（入站推送）的 MCP 服务器。用空格分隔服务器名称。"
+  },
+  {
+    "en": "Watch a Claude artifact (id or URL) in this session and hear about new versions and comments",
+    "zh": "在本次会话中关注 Claude 作品（ID 或 URL），接收新版本和评论通知"
+  },
+  {
+    "en": "Files to download at startup. Format: file_id:relative_path (e.g., --file file_abc:doc.txt file_def:img.png)",
+    "zh": "启动时下载的文件。格式：file_id:relative_path（如 --file file_abc:doc.txt file_def:img.png）"
+  },
+  {
+    "en": "Configuration scope (local, user, or project); if not set, removes it from whichever scope has it",
+    "zh": "配置范围（local、user 或 project）；未指定时，从实际包含此项的范围中移除"
+  },
+  {
+    "en": "Add an MCP server (stdio, SSE, HTTP, or WebSocket) with a JSON string, or - to read it from stdin",
+    "zh": "用 JSON 字符串添加 MCP 服务器（stdio、SSE、HTTP 或 WebSocket），或用 - 从 stdin 读取"
+  },
+  {
+    "en": "Write one line of JSON per server",
+    "zh": "每个服务器输出一行 JSON"
+  },
+  {
+    "en": "When resuming, let your current sign-in continue a session that was started with another account or an API key (only works with --print)",
+    "zh": "恢复时，允许使用当前登录身份继续由其他账号或 API 密钥发起的会话（仅 --print 有效）"
+  },
+  {
+    "en": "JSON Schema for structured output validation (only works with --print). Example: {\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[\"name\"]}",
+    "zh": "用于校验结构化输出的 JSON Schema（仅 --print 有效）。示例：{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[\"name\"]}"
+  },
+  {
+    "en": "Turn on prompt suggestions. In print/SDK mode, sends a prompt_suggestion message after each turn with a predicted next user prompt",
+    "zh": "启用提示词建议。在 print/SDK 模式下，每轮结束后会通过 prompt_suggestion 消息给出预测的下一条用户提示词"
+  },
+  {
+    "en": "Record the system prompt once per conversation and reuse it verbatim on every request and resume. on (the default, except under --bare outside cloud and background sessions): the prompt is rendered on the conversation's first request — a --system-prompt or --append-system-prompt included — sent, and recorded; every later request and resume sends the record as-is, even when a later launch passes different text, until the conversation is compacted. off: never record; the prompt is rendered fresh every request (for iterating on prompt text).",
+    "zh": "每次对话记录一次系统提示词，后续请求和恢复会话时原样复用。on（默认值；但在非云端、非后台会话中使用 --bare 时除外）：首次请求时生成、发送并记录提示词，包括 --system-prompt 或 --append-system-prompt 指定的内容。此后即使启动时传入不同文本，也会沿用该记录，直到对话被压缩。off：不记录，每次请求都重新生成提示词，适合反复调整提示词。"
+  },
+  {
+    "en": "Resume a teleport session, optionally specify session ID or link",
+    "zh": "恢复 teleport 会话，可指定会话 ID 或链接"
+  },
+  {
+    "en": "Let Claude Code run a moved or newly installed program, such as git or bwrap. With no path, list what changed.",
+    "zh": "允许 Claude Code 运行移过位置或新安装的程序（如 git 或 bwrap）。不指定路径时列出变动。"
+  },
+  {
+    "en": "Delete a project's Claude Code data (transcripts, tasks, file history, and its entry in ~/.claude.json) from this computer only",
+    "zh": "仅从本机删除项目的 Claude Code 数据，包括对话记录、任务、文件历史及 ~/.claude.json 中的对应条目"
+  },
+  {
+    "en": "If it's safe, remove a background session from the list and delete its worktree. Its conversation is kept: `claude --resume` lists it. Works on sessions that have already exited",
+    "zh": "在可以安全移除时，从列表中移除后台会话并删除其工作树。对话会保留，可用 `claude --resume` 查看。也适用于已退出的会话"
+  },
+  {
+    "en": "Don't post the findings to the PR (the default)",
+    "zh": "不将审查结果发布到 PR（默认）"
+  },
+  {
+    "en": "Trust the current folder for this run only, without asking (for scripts and CI). Takes no value: put a PR number or base branch before it. Use it only on folders you trust: the folder's git configuration and Claude Code project settings can run programs",
+    "zh": "仅本次运行信任当前文件夹，不再询问（适用于脚本和 CI）。此选项不带值，PR 编号或基准分支应写在它之前。仅用于你信任的文件夹：其中的 Git 配置和 Claude Code 项目设置可以运行程序"
+  },
+  {
+    "en": "List configured MCP servers. Unapproved .mcp.json servers are shown as ⏸ Pending approval and not connected to; approved servers are health-checked unless disabled for this project. In a folder you have not trusted, user, plugin, and managed stdio servers are not started and show Not checked.",
+    "zh": "列出已配置的 MCP 服务器。未获批准的 .mcp.json 服务器显示为 ⏸ 待批准，不会连接。已获批准的服务器会接受健康检查，除非已在此项目中禁用。在你尚未信任的文件夹中，不会启动用户、插件和托管配置中的 stdio 服务器，并显示为未检查。"
+  },
+  {
+    "en": "Get details about an MCP server. Unapproved .mcp.json servers are shown as ⏸ Pending approval and not connected to; approved servers are health-checked unless disabled for this project. In a folder you have not trusted, user, plugin, and managed stdio servers are not started and show Not checked.",
+    "zh": "查看 MCP 服务器详情。未获批准的 .mcp.json 服务器显示为 ⏸ 待批准，不会连接。已获批准的服务器会接受健康检查，除非已在此项目中禁用。在你尚未信任的文件夹中，不会启动用户、插件和托管配置中的 stdio 服务器，并显示为未检查。"
+  },
+  {
+    "en": "Give a plugin id back the options and secrets set aside when a marketplace your organization declares replaced another source",
+    "zh": "当组织指定的插件市场替换了其他来源时，为指定的插件 ID 恢复当时暂存的选项和密钥"
+  },
+  {
+    "en": "Run eval cases (<eval dir>/**/case.yaml or prompt.md + graders/*.md; the eval dir is evals/ unless --eval-dir or the manifest says otherwise) against a plugin and report scored results. Target is a path, a plugin name, or a `plugin@marketplace` id — installed and skills-dir plugins both resolve (and add a no-plugin baseline arm). It loads the plugin and runs its eval suite (prompts, graders; scaffold scripts and real MCP servers only when you opt in) on your machine, as you: only evaluate plugins you trust — the run's sandboxing limits what a malicious plugin can reach but is not a guarantee, and a bundled suite passing is not a security vetting. The first run in an untrusted plugin directory asks you to confirm (--trust-plugin answers for CI)",
+    "zh": "运行插件评测并报告得分。用例为 <eval dir>/**/case.yaml 或 prompt.md 加 graders/*.md；评测目录默认是 evals/，可由 --eval-dir 或清单指定。目标可为路径、插件名或 `plugin@marketplace` ID。已安装插件和 skills-dir 中的插件均可识别，并会加入不加载插件的基线对照组。评测会以你的身份在本机加载插件，运行提示词和评分器；只有主动启用时才会运行脚手架脚本和真实 MCP 服务器。请只评测你信任的插件：沙盒可限制恶意插件的访问范围，但不保证安全，通过自带评测也不等于通过安全审查。首次在不受信任的插件目录中运行时会要求确认（CI 可用 --trust-plugin 代为确认）"
+  },
+  {
+    "en": "Add an MCP server to Claude Code.\n\nExamples:\n  # Add HTTP server:\n  claude mcp add --transport http sentry https://mcp.sentry.dev/mcp\n\n  # Add HTTP server with headers:\n  claude mcp add --transport http corridor https://app.corridor.dev/api/mcp --header \"Authorization: Bearer ...\"\n\n  # Add stdio server with environment variables:\n  claude mcp add my-server -e API_KEY=xxx -- node ./my-server.js\n\n  # Add stdio server with subprocess flags:\n  claude mcp add my-server -- my-command --some-flag arg1\n\n  # Add HTTP server as a claude.ai connector:\n  claude mcp add --web notion https://mcp.notion.com/mcp",
+    "zh": "向 Claude Code 添加 MCP 服务器。\n\n示例：\n  # 添加 HTTP 服务器：\n  claude mcp add --transport http sentry https://mcp.sentry.dev/mcp\n\n  # 添加带请求头的 HTTP 服务器：\n  claude mcp add --transport http corridor https://app.corridor.dev/api/mcp --header \"Authorization: Bearer ...\"\n\n  # 添加带环境变量的 stdio 服务器：\n  claude mcp add my-server -e API_KEY=xxx -- node ./my-server.js\n\n  # 添加带子进程参数的 stdio 服务器：\n  claude mcp add my-server -- my-command --some-flag arg1\n\n  # 将 HTTP 服务器添加为 claude.ai 连接器：\n  claude mcp add --web notion https://mcp.notion.com/mcp"
+  },
+  {
+    "en": "Set headers for HTTP/SSE servers, repeat for more (e.g. -H \"X-Api-Key: abc123\")",
+    "zh": "设置 HTTP/SSE 服务器的请求头，可重复指定（如 -H \"X-Api-Key: abc123\"）"
+  },
+  {
+    "en": "Transport type (stdio, sse, http). Defaults to stdio.",
+    "zh": "传输类型（stdio、sse、http），默认为 stdio。"
+  },
+  {
+    "en": "Add the server to claude.ai as a connector, not to your Claude Code config (needs a claude.ai sign-in on a paid plan)",
+    "zh": "将服务器作为连接器添加到 claude.ai，不写入 Claude Code 配置（需登录已订阅付费套餐的 claude.ai 账号）"
+  },
+  {
+    "en": "Print the authorization URL instead of opening a browser (for SSH or no-browser sessions — paste the redirect URL back when prompted)",
+    "zh": "打印授权 URL，不打开浏览器（用于 SSH 或无浏览器的会话，看到提示时粘贴重定向 URL）"
+  },
+  {
+    "en": "Enable XAA (SEP-990) for this server. Requires 'claude mcp xaa setup' first. Also requires --client-id and --client-secret (for the MCP server's AS).",
+    "zh": "为此服务器启用 XAA（SEP-990）。请先运行 'claude mcp xaa setup'，还需提供 MCP 服务器的授权服务器所用的 --client-id 和 --client-secret。"
+  },
+  {
+    "en": "Use /btw to ask a side question without interrupting Claude",
+    "zh": "使用 /btw 顺便提问，不会打断 Claude"
+  },
+  {
+    "en": "Yes, I trust this folder and its repository",
+    "zh": "是，我信任此文件夹及其所在的仓库"
+  },
+  {
+    "en": "Yes, trust every listed worktree",
+    "zh": "是，信任列出的所有工作树"
+  },
+  {
+    "en": "Trust repo and home folder:",
+    "zh": "信任仓库和主目录："
+  },
+  {
+    "en": "Trust the whole repository:",
+    "zh": "信任整个仓库："
+  },
+  {
+    "en": "This folder is part of the repository at:",
+    "zh": "此文件夹属于以下仓库："
+  },
+  {
+    "en": "To trust this folder, first make the window taller",
+    "zh": "请先增大窗口高度，再确认是否信任此文件夹"
+  },
+  {
+    "en": "Quick safety check: is this a project you created or one you trust? ",
+    "zh": "安全检查：这是你自己创建或信任的项目吗？ "
+  },
+  {
+    "en": "This is your home directory, so trust lasts for this run only and is not saved.",
+    "zh": "这是你的主目录，信任仅在本次运行中有效，不会保存。"
+  },
+  {
+    "en": "This is your home folder, so Yes lasts for this session only.",
+    "zh": "这是你的主目录，选择“是”仅对本次会话有效。"
+  },
+  {
+    "en": "Only proceed if you trust this configuration.",
+    "zh": "请仅在信任此配置时继续。"
+  },
+  {
+    "en": "Allow rules and added directories in .claude/settings.json won't apply in this session, but if the sandbox is on, it still lets commands write to the paths and reach the sites they list. Those in .claude/settings.local.json can apply.",
+    "zh": "本次会话不应用 .claude/settings.json 中的允许规则和额外目录，但如果启用了沙盒，沙盒仍允许命令写入其中列出的路径并访问其中列出的网站。.claude/settings.local.json 中的相应设置可以生效。"
+  },
+  {
+    "en": "MCP servers may execute code or access system resources. All tool calls require approval. Learn more in the",
+    "zh": "MCP 服务器可能执行代码或访问系统资源。所有工具调用都需要批准。详情请参阅"
+  },
+  {
+    "en": "Use this and all future MCP servers in this project",
+    "zh": "在此项目中使用当前及今后添加的所有 MCP 服务器"
+  },
+  {
+    "en": "Security guide: https://code.claude.com/docs/en/security",
+    "zh": "安全指南：https://code.claude.com/docs/en/security"
+  },
+  {
+    "en": "Detected a custom API key in your environment",
+    "zh": "在环境中检测到自定义 API 密钥"
+  },
+  {
+    "en": "No, continue without trusting the repository",
+    "zh": "否，不信任该仓库并继续"
+  },
+  {
+    "en": "No, continue without these permissions",
+    "zh": "否，不授予这些权限并继续"
+  },
+  {
+    "en": "No, continue without this folder's plugins and agent hooks",
+    "zh": "否，不加载此文件夹中的插件和 Agent Hook，继续运行"
+  },
+  {
+    "en": "No, exit Claude Code",
+    "zh": "否，退出 Claude Code"
+  },
+  {
+    "en": "Yes, trust this repository",
+    "zh": "是，信任此仓库"
+  },
+  {
+    "en": "Yes, trust it and apply them",
+    "zh": "是，信任并应用这些设置"
+  },
+  {
+    "en": "Is this a directory you created or one you trust?",
+    "zh": "这是你自己创建或信任的目录吗？"
+  },
+  {
+    "en": "Claude Code'll be able to read, edit, and execute files here.",
+    "zh": "Claude Code 将能在此目录中读取、编辑和执行文件。"
+  },
+  {
+    "en": "An earlier Yes doesn't cover the whole repository. Until you trust it, skills and commands higher up can't run shell commands, pre-approve tools, or set hooks.",
+    "zh": "此前的同意并未涵盖整个仓库。在你信任该仓库之前，上级目录中的技能和命令无法运行 shell 命令、预先批准工具或设置 Hook。"
+  },
+  {
+    "en": "Skills and commands higher up in this repository can't run shell commands, pre-approve tools, or set hooks until you trust the repository.",
+    "zh": "在你信任此仓库之前，仓库上级目录中的技能和命令无法运行 shell 命令、预先批准工具或设置 Hook。"
+  },
+  {
+    "en": "Claude Code might not be available in your country. Check supported countries at",
+    "zh": "你所在的国家或地区可能无法使用 Claude Code。请在此查看支持列表："
+  },
+  {
+    "en": "Check your internet connection and network settings.",
+    "zh": "请检查网络连接和网络设置。"
+  },
+  {
+    "en": "The session keeps running on this machine. Use your other devices as a remote control. Disconnect anytime with /remote-control.",
+    "zh": "会话会继续在本机运行，你可以通过其他设备远程控制。随时可用 /remote-control 断开连接。"
+  },
+  {
+    "en": "Control your Claude Code sessions from your phone or claude.ai.",
+    "zh": "通过手机或 claude.ai 控制你的 Claude Code 会话。"
+  },
+  {
+    "en": "Keep remote control on?",
+    "zh": "保持远程控制开启吗？"
+  },
+  {
+    "en": "Turn on remote control?",
+    "zh": "开启远程控制吗？"
+  },
+  {
+    "en": "Admin-managed (policy) settings and the hooks of managed plugins still apply. Auth, model selection, built-in tools and plugins, and permissions work normally. Sets CLAUDE_CODE_SAFE_MODE=1.",
+    "zh": "管理员托管的策略设置和托管插件的 Hook 仍然生效。身份验证、模型选择、内置工具和插件以及权限照常工作。设置 CLAUDE_CODE_SAFE_MODE=1。"
+  },
+  {
+    "en": "Minimal mode: skip hooks (those defined in settings and by installed plugins; features built into Claude Code and the hooks of your organization's managed plugins are unaffected), LSP, plugin sync, attribution, auto-memory, background prefetches, keychain reads, and CLAUDE.md auto-discovery. Sets CLAUDE_CODE_SIMPLE=1. Anthropic auth is strictly ANTHROPIC_API_KEY or apiKeyHelper via --settings (OAuth and keychain are never read). Third-party providers (Bedrock/Vertex/Foundry) use their own credentials. Skills still resolve via /skill-name. Explicitly provide context via: --system-prompt[-file], --append-system-prompt[-file], --add-dir (CLAUDE.md dirs), --mcp-config, --settings, --agents, --plugin-dir.",
+    "zh": "极简模式：跳过设置和已安装插件定义的 Hook（不影响 Claude Code 内置功能和组织托管插件的 Hook）、LSP、插件同步、署名、自动记忆、后台预取、钥匙串读取和 CLAUDE.md 自动发现。设置 CLAUDE_CODE_SIMPLE=1。Anthropic 仅使用 ANTHROPIC_API_KEY 或通过 --settings 指定的 apiKeyHelper 认证，绝不读取 OAuth 或钥匙串。第三方提供商（Bedrock/Vertex/Foundry）使用各自的凭据。仍可通过 /skill-name 调用技能。请显式提供上下文：--system-prompt[-file]、--append-system-prompt[-file]、--add-dir（CLAUDE.md 目录）、--mcp-config、--settings、--agents、--plugin-dir。"
   }
 ]

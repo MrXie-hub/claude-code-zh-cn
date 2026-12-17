@@ -566,14 +566,16 @@ function runNativeVerification(config, args, version, packageDir, kind) {
     fs.chmodSync(patchedBinary, 0o755);
     let patchCount, bytecodePatch, bytecodeLifecycle;
     let residue = [], missingRequired = [];
-    if (container === "bytecode") {
+    if (container === "bytecode" || container === "aot") {
       const engine = path.join(repoRoot, "scripts", "patch-bytecode.js");
       const hash = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
       const originalHash = hash(patchedBinary);
       const emptyTranslations = path.join(tmpDir, "empty-translations.json");
       fs.writeFileSync(emptyTranslations, "[]");
       const noMatch = spawnFile("node", [engine, "patch", patchedBinary, emptyTranslations, "--json", "--main-table-only"], { encoding: "utf8" });
-      if (noMatch.status === 0 || hash(patchedBinary) !== originalHash) fail("bytecode no-match must fail without changing the executable");
+      if (noMatch.status === 0 || hash(patchedBinary) !== originalHash) fail(`${container} no-match must fail without changing the executable`);
+      if (container === "aot" && (noMatch.status !== 1 || !/没有命中可翻译/.test(noMatch.stderr) ||
+          fs.existsSync(`${patchedBinary}.zh-cn-backup`))) fail("AOT empty table did not fail cleanly");
       bytecodePatch = JSON.parse(execFile("node", [engine, "patch", patchedBinary, args.translations || translationsPath, "--json"], {
         cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
       }));
@@ -582,7 +584,16 @@ function runNativeVerification(config, args, version, packageDir, kind) {
       const repeated = JSON.parse(execFile("node", [engine, "patch", patchedBinary, args.translations || translationsPath, "--json"], { encoding: "utf8" }));
       if (repeated.changed !== false || hash(patchedBinary) !== patchedHash) fail("repeated bytecode patch changed the executable");
       bytecodeLifecycle = { noMatch: "ok", repeat: "ok", originalHash };
-    } else {
+      if (container === "aot") {
+        const io = require(binaryIoPath);
+        const before = fs.readFileSync(binaryPath);
+        const { aot } = io.extractNativeBun(io.loadNodeLief(), binaryPath, { allowAot: true, file: before });
+        const start = aot.offset + aot.image.length;
+        const code = before.subarray(start, aot.codeEnd);
+        if (!fs.readFileSync(patchedBinary).subarray(start, aot.codeEnd).equals(code)) fail("Bun AOT code segment changed");
+        bytecodeLifecycle.codeUnchanged = "ok";
+      }
+    } else if (container === "source-js") {
       execFile("node", [binaryIoPath, "extract", binaryPath, extractedJs], {
         cwd: repoRoot, stdio: ["ignore", "ignore", "pipe"],
       });
@@ -597,7 +608,7 @@ function runNativeVerification(config, args, version, packageDir, kind) {
       execFile("node", [binaryIoPath, "repack", patchedBinary, extractedJs], {
         cwd: repoRoot, stdio: ["ignore", "ignore", "pipe"],
       });
-    }
+    } else fail(`unsupported Bun container: ${container || "unknown"}`);
     if (process.platform === "darwin" && args.nativeMacosArm64) {
       execFile("codesign", ["--verify", "--strict", "--verbose=4", patchedBinary], {
         cwd: repoRoot,
@@ -638,12 +649,14 @@ function runNativeVerification(config, args, version, packageDir, kind) {
       execFile("node", [path.join(repoRoot, "scripts", "patch-bytecode.js"), "restore", patchedBinary], { stdio: ["ignore", "ignore", "pipe"] });
       const restoredHash = crypto.createHash("sha256").update(fs.readFileSync(patchedBinary)).digest("hex");
       if (restoredHash !== bytecodeLifecycle.originalHash) fail("bytecode uninstall did not restore the original executable");
-      bytecodeLifecycle = { noMatch: "ok", repeat: "ok", uninstall: "ok" };
+      delete bytecodeLifecycle.originalHash;
+      bytecodeLifecycle.uninstall = "ok";
       if (args.verifyInstall) {
         Object.assign(bytecodeLifecycle, JSON.parse(execFile("node", [path.join(repoRoot, "scripts", "verify-native-install.js"), patchedBinary], {
           encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
         })));
       }
+      if (container === "aot") delete bytecodePatch.backup; // 临时备份已还原，不在报告中保留本机路径。
     }
 
     return {
@@ -658,9 +671,10 @@ function runNativeVerification(config, args, version, packageDir, kind) {
         platform: expectedPlatform,
         detect: detectOutput.split(":")[0],
         container,
-        extract: container === "bytecode" ? "not-applicable" : "ok",
-        repack: container === "bytecode" ? "not-applicable" : "ok",
-        ...(bytecodePatch ? { bytecodePatch: "ok", bytecodeTranslations: bytecodePatch, bytecodeLifecycle } : {}),
+        extract: bytecodePatch ? "not-applicable" : "ok",
+        repack: bytecodePatch ? "not-applicable" : "ok",
+        ...(container === "aot" ? { aotPatch: "ok", aotTranslations: bytecodePatch, aotLifecycle: bytecodeLifecycle }
+          : bytecodePatch ? { bytecodePatch: "ok", bytecodeTranslations: bytecodePatch, bytecodeLifecycle } : {}),
         codeSignature: args.nativeLinuxX64 ? "not-required" : "ok",
         versionOutput,
       },
@@ -898,6 +912,10 @@ function isolatedRuntimeEnv(tmpDir) {
   return {
     ...process.env,
     HOME: home,
+    USERPROFILE: home,
+    CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
+    DISABLE_AUTOUPDATER: "1",
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     XDG_CONFIG_HOME: path.join(home, ".config"),
     XDG_CACHE_HOME: path.join(home, ".cache"),
     XDG_DATA_HOME: path.join(home, ".local", "share"),

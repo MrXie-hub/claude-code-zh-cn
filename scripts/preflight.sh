@@ -127,6 +127,8 @@ run node --check scripts/verify-upstream-compat.js
 run node --check scripts/verify-native-install.js
 run node --check scripts/patch-bytecode.js
 run node --check plugin/scripts/patch-bytecode.js
+run node --check scripts/patch-aot.js
+run node --check plugin/scripts/patch-aot.js
 run node --check scripts/zh-cn-doctor.js
 run node --check plugin/skill-i18n/scan.js
 run node --check plugin/skill-i18n/translate.js

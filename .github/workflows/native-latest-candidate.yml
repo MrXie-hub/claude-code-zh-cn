@@ -71,7 +71,7 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           JSON_PATH="${RUNNER_TEMP}/native-latest-candidate-${VERSION}.json"
           set +e
-          node scripts/verify-upstream-compat.js --baseline "${VERSION}" --skip-latest --native-macos-arm64 --json > "$JSON_PATH"
+          node scripts/verify-upstream-compat.js --baseline "${VERSION}" --skip-latest --native-macos-arm64 --json --verify-install > "$JSON_PATH"
           STATUS=$?
           set -e
           echo "json_path=${JSON_PATH}" >> "$GITHUB_OUTPUT"

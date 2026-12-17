@@ -11,7 +11,7 @@
  *   repack <binary> <js>    → 将修改后的 JS 写回二进制（macOS 含 codesign）
  *   version <binary>        → 输出二进制内嵌的版本号
  *   resolve <path>          → 输出 realpath（跨平台 symlink 解析）
- *   probe <binary>          → 输出容器形态："source-js" / "bytecode" / "unknown"
+ *   probe <binary>          → 输出容器形态："source-js" / "bytecode" / "aot" / "unknown"
  *   check-deps              → 检查 node-lief 是否可用
  */
 
@@ -319,7 +319,51 @@ function extractFromPE(LIEF, binaryPath) {
   throw new Error("Bun section not found in PE binary");
 }
 
-function extractNativeBun(LIEF, binaryPath) {
+// 2.1.351 的长度头和 trailer 分属两个同名 section，中间是机器码。
+// 只向 AOT 文案引擎交付首个只读段内的表，不拼接/重写可执行段。
+function extractSplitMachO(binary, file) {
+  const page = 16384;
+  function section(segmentName, name) {
+    const segment = binary.getSegment(segmentName);
+    const item = segment?.getSection(name);
+    const start = Number(item?.fileOffset ?? item?.offset), size = Number(item?.size);
+    if (!item || !Number.isSafeInteger(start) || !Number.isSafeInteger(size) || start < 0 || size <= 0 ||
+        start !== Number(segment.fileOffset) || size > Number(segment.fileSize) ||
+        start + size > file.length) throw new Error(`无效的 ${segmentName}.${name}`);
+    return { start, end: start + size };
+  }
+  const first = section("__BUN", "__bun_data");
+  const code = section("__BUN_CODE", "__bun_code");
+  const last = section("__BUN_DATA", "__bun_data");
+  const base = first.start + 8, offset = first.start + page;
+  if (binary.header.cpuType !== 0x0100000c || first.start % page || first.end !== code.start || code.end !== last.start ||
+      offset + 592 > code.start || file.readBigUInt64LE(first.start) !== BigInt(last.end - base)) {
+    throw new Error("不支持的 Bun AOT 分段布局");
+  }
+  const image = file.subarray(offset, code.start);
+  const size = Number(image.readBigUInt64LE(32));
+  if (image.toString("latin1", 0, 8) !== "BUNAOT01" || image.readUInt32LE(72) !== 6 ||
+      image.readBigUInt64LE(40) !== BigInt(image.length) || image.readBigUInt64LE(56) !== 0n ||
+      image.readBigUInt64LE(64) !== BigInt(code.end - code.start) || size % page ||
+      offset + size > last.end || image.readBigUInt64LE(48) < BigInt(code.end - code.start) ||
+      image.readBigUInt64LE(48) > BigInt(size - image.length)) throw new Error("未识别的 Bun AOT 镜像");
+  const { bunData, bunOffsets, moduleStructSize } = parseBunDataBlob(file.subarray(base, last.end));
+  const { byteCount, modulesPtr, entryPointId } = bunOffsets;
+  if (byteCount !== BigInt(bunData.length - SIZEOF_OFFSETS - BUN_TRAILER.length) || entryPointId !== 0 ||
+      modulesPtr.length < SIZEOF_MODULE_NEW || modulesPtr.length % SIZEOF_MODULE_NEW ||
+      base + modulesPtr.offset < offset + size || modulesPtr.offset + modulesPtr.length > Number(byteCount)) {
+    throw new Error("Bun AOT 模块表越界");
+  }
+  const entry = parseCompiledModule(bunData, modulesPtr.offset, moduleStructSize);
+  if (entry.name.offset + entry.name.length > modulesPtr.offset ||
+      getStringPointerContent(bunData, entry.name).toString() !== "/$bunfs/root/cli" ||
+      entry.contents.length || entry.bytecode.length || base + entry.contents.offset !== offset + size) {
+    throw new Error("未识别的 Bun AOT 入口");
+  }
+  return { format: "MachO", aot: { image, offset, codeEnd: code.end } };
+}
+
+function extractNativeBun(LIEF, binaryPath, { allowAot = false, file } = {}) {
   LIEF.logging.disable();
   const binary = LIEF.parse(binaryPath);
 
@@ -327,6 +371,10 @@ function extractNativeBun(LIEF, binaryPath) {
     case "MachO": {
       const bunSegment = binary.getSegment("__BUN");
       if (!bunSegment) throw new Error("__BUN segment not found");
+      if (bunSegment.getSection("__bun_data") || binary.getSegment("__BUN_CODE")) {
+        if (!allowAot) throw new Error("Bun AOT 不含可提取或重打包的 JS 入口");
+        return extractSplitMachO(binary, file || fs.readFileSync(binaryPath));
+      }
       const section = bunSegment.getSection("__bun");
       if (!section) throw new Error("__bun section not found");
       const parsed = extractBunDataFromSection(section.content);
@@ -813,6 +861,9 @@ function readExecutableVersion(binaryPath) {
         ...process.env,
         HOME: tempHome,
         USERPROFILE: tempHome,
+        CLAUDE_CONFIG_DIR: path.join(tempHome, ".claude"),
+        DISABLE_AUTOUPDATER: "1",
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
         XDG_CONFIG_HOME: path.join(tempHome, ".config"),
         XDG_CACHE_HOME: path.join(tempHome, ".cache"),
         XDG_DATA_HOME: path.join(tempHome, ".local", "share"),
@@ -873,7 +924,11 @@ function cmdProbe() {
 
   try {
     LIEF.logging.disable();
-    const { bunData, bunOffsets, moduleStructSize } = extractNativeBun(LIEF, binaryPath);
+    const { bunData, bunOffsets, moduleStructSize, aot } = extractNativeBun(LIEF, binaryPath, { allowAot: true });
+    if (aot) {
+      process.stdout.write("aot");
+      return;
+    }
     const found = findClaudeModule(bunData, bunOffsets, moduleStructSize);
     if (!found || found.contents.length === 0) {
       process.stdout.write("unknown");

@@ -95,6 +95,52 @@ function createBunSectionData(source, { encoding = 0, moduleName = "claude", byt
   return sectionData;
 }
 
+test("macOS arm64：辨认三个连续的 AOT 段，拒绝旧源码路径和未知布局", () => {
+  const { extractNativeBun } = require("../bun-binary-io.js");
+  const page = 16384, first = page, start = 2 * page, code = 3 * page, tail = 4 * page;
+  const blob = createBunSectionData("", { moduleName: "/$bunfs/root/cli", encoding: 1 });
+  const file = Buffer.alloc(tail + blob.length - 8);
+  blob.copy(file, tail, 8);
+  const base = first + 8, extra = tail - base;
+  const offsets = file.length - bunTrailer.length - 32;
+  const entry = tail + file.readUInt32LE(offsets + 8);
+  file.writeBigUInt64LE(BigInt(file.length - base), first);
+  file.writeBigUInt64LE(BigInt(offsets - base), offsets);
+  file.writeUInt32LE(entry - base, offsets + 8);
+  file.writeUInt32LE(extra, entry);
+  file.writeUInt32LE(extra, entry + 8);
+  file.write("BUNAOT01", start);
+  file.writeUInt32LE(6, start + 72);
+  for (const [pos, value] of [[32, 2 * page], [40, page], [48, page], [64, page]]) {
+    file.writeBigUInt64LE(BigInt(value), start + pos);
+  }
+  function segment(name, offset, size) {
+    return { fileOffset: BigInt(offset), fileSize: BigInt(size), getSection: key =>
+      key === name ? { offset: BigInt(offset), size: BigInt(size) } : null };
+  }
+  const segments = {
+    __BUN: segment("__bun_data", first, 2 * page),
+    __BUN_CODE: segment("__bun_code", code, page),
+    __BUN_DATA: segment("__bun_data", tail, file.length - tail),
+  };
+  const lief = { logging: { disable() {} }, parse: () => ({
+    format: "MachO", header: { cpuType: 0x0100000c }, getSegment: name => segments[name],
+  }) };
+  const read = (bytes, allowAot = true) => extractNativeBun(lief, "fixture", { allowAot, file: bytes });
+  assert.throws(() => read(file, false), /不含可提取或重打包/);
+  const { aot } = read(file);
+  assert.equal(aot.offset, start);
+  assert.equal(aot.image.length, code - start);
+  assert.equal(aot.codeEnd, tail);
+  for (const pos of [first, start, start + 40, start + 64, start + 72, entry + 12, offsets, offsets + 16, file.length - 1]) {
+    const bad = Buffer.from(file);
+    bad[pos] ^= 1;
+    assert.throws(() => read(bad), /AOT|trailer/);
+  }
+  segments.__BUN_CODE.fileOffset++;
+  assert.throws(() => read(file), /__BUN_CODE/);
+});
+
 function readFakePeClaudeModuleEncoding(binaryPath) {
   const sectionData = fs.readFileSync(binaryPath).subarray(4);
   const bunDataLength = Number(sectionData.readBigUInt64LE(0));
@@ -358,7 +404,7 @@ test("helper has a format-dispatched PE extraction and repack path", () => {
   const helper = fs.readFileSync(helperPath, "utf8");
 
   assert.match(helper, /function extractFromPE\(LIEF, binaryPath\)/);
-  assert.match(helper, /function extractNativeBun\(LIEF, binaryPath\)/);
+  assert.equal(require(helperPath).extractNativeBun.length, 2, "原有两个必选参数不变，AOT 选项可省略");
   assert.match(helper, /function repackPE\(LIEF, peBinary, binPath, newBunBuffer, outputPath, sectionHeaderSize, section\)/);
   assert.match(helper, /case "PE":/);
   assert.doesNotMatch(helper, /only Mach-O \(macOS\) is supported in this version/);

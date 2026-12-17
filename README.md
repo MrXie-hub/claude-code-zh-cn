@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 <!-- readme-support-window:badges:start -->
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
-[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.332-green)](./docs/support-matrix.md)
+[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.351-green)](./docs/support-matrix.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
 [![Windows native](https://img.shields.io/badge/windows%20native-2.1.113--2.1.332-green)](./docs/support-matrix.md)
 <!-- readme-support-window:badges:end -->
@@ -28,7 +28,9 @@
 
 ---
 
-> **本 fork 的 Claude Code `2.1.332` 适配：** 已分别在 [macOS arm64](./docs/macos-2.1.332-local-validation.md) 和 [Windows x64](./docs/windows-2.1.332-local-validation.md) 的官方 CLI 副本上验证，为部分汉化。两个平台共用 `v2.25.0` 的译表。安装请使用本 fork 的 Release 或检出目录：macOS 运行 `bash install.sh`，Windows 运行 `install.ps1`；不要使用上游项目的一键安装链接。
+> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md)**：本分支插件 `2.26.0` 已在官方 CLI 副本上验证，汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。未验证 `2.1.333` 至 `2.1.350`。此前的 `2.1.332` 验收记录：[macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md)。
+>
+> **安装 `2.1.351` 的汉化**：在含本次适配的检出目录运行 `bash install.sh`。远程脚本安装的是已发布版本，`v2.25.0` 不含这次 AOT 适配。Windows 请按下方说明使用本 fork 的 `install.ps1`。
 
 ## 📢 赞助商
 
@@ -53,7 +55,7 @@
 
 ## 🧐 为什么搞这个？
 
-Claude Code 是个很顶的终端 AI 编程助手，但官方把整个界面硬编码在一个 13MB 的大文件里，短期内根本指望不上官方出中文。
+Claude Code 的语言偏好可以改变回复语言，但终端菜单、帮助和等待提示中仍有不少写在程序里的英文文案。
 
 敲代码已经够掉头发了，凭什么等待时还要面对冷冰冰的洋文 loading？
 
@@ -159,21 +161,21 @@ claude plugin install claude-code-zh-cn@claude-code-zh-cn --scope user
 | Spinner 动词 | 187 个 | `spinnerVerbs` |
 | Spinner 提示 | 41 条 | `spinnerTipsOverride` |
 | 系统通知 | 6 条 | Notification Hook 拦截翻译 |
-| UI 文字中文化 | 2329 条翻译，`2.1.112` 实测 1777 处有效 patch | 字符串 Token 安全 Patch |
-| 防崩与降级 | 全自动 | 启动前校验，失败自动回滚英文，绝不损坏 CLI |
+| UI 文字中文化 | 2414 条翻译，`2.1.112` 实测 1786 处有效 patch | 字符串 Token 安全 Patch |
+| 防崩与降级 | 启动前校验 | 原生补丁验证失败时保留当前程序和已有备份 |
 
 <details>
 <summary><b>展开查看：四层架构技术原理（怎么做到既汉化又不搞崩 CLI？）</b></summary>
 
-Claude Code 的 UI 文字硬编码在 13MB 的压缩文件内。我们通过分层解耦实现无损汉化：
+Claude Code 的 UI 文案随构建形式而异：旧版保留 JavaScript 源码，部分原生版使用 Bun 字节码，新构建还可能采用 Bun AOT。插件分四层处理：
 
 1. **Layer 1 原生设置注入**：直接注入 `settings.json`（动词、提示、语言），上游版本更新也不会丢失。
 2. **Layer 2 Hook 系统**：在会话启动和通知弹出时无感注入中文能力。
 3. **Layer 3 插件规范**：遵循官方 Plugin 体系，挂载标准能力。
 4. **Layer 4 安全 Patch**：
-   - 基于 Node.js 的**字符串字面量扫描器**，只改显示文本，绝不误触代码逻辑、注释或正则表达式。
-   - 永远从原始纯净备份进行补丁，拒绝“补丁叠补丁”。
-   - 包含严格的语法校验和启动自检。即使遇到未适配的全新上游版本，patch 硬编码文字（2329 条翻译；代表版本 `2.1.112` 实测 1777 处有效 patch）也能安全降级为英文，保证你的 Claude Code 永远可用。
+   - 按构建选择源码、字节码或 AOT 处理器。macOS arm64 的 AOT 处理器只翻译已核对原件指纹的构建中的显示常量；不改共享原文、标识符表内容和可执行段。
+   - 从原始备份生成候选副本，经签名（macOS）、版本与中文帮助自检后再替换。汉化副本使用本地签名，不再带有厂商签名。
+   - 未知的 AOT 构建保持原样。插件按词表 patch 硬编码文字（2414 条翻译；代表版本 `2.1.112` 实测 1786 处有效 patch），命中数因构建而异，不代表覆盖率。
 
 </details>
 
@@ -188,17 +190,17 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 |------|-----------|------|
 | macOS / Linux / WSL · npm 全局安装 | `2.1.92 - 2.1.112` | 翻译最完整；launcher 启动前自修复 + `session-start` 兜底 |
 | macOS · 官方安装器（native） | `2.1.110 - 2.1.112` | 需要 `node-lief` |
-| macOS · native binary（arm64） | `2.1.113 - 2.1.332` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
+| macOS · native binary（arm64） | `2.1.113 - 2.1.351` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
 | Linux · native binary（x64 glibc） | `2.1.220 - 2.1.285` | 需要 `node-lief >=1.3.0`；未收录版本先本机验证，不含 arm64、musl |
 | Windows · npm（PowerShell） | `2.1.92 - 2.1.112` | 用 install.ps1，需 PowerShell 5.1+ |
 | Windows · native .exe（x64） | `2.1.113 - 2.1.332` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
 | Linux · 其他官方安装器形态 | 暂无已验证版本 | 仅 Layer 1~3 生效 |
 
-> - **macOS / Windows 版本号不是运行门禁**：高于已知 native 下限、且仍能被识别的新版会先在本机临时副本上翻译并执行启动自检；通过后才替换。已有词条继续中文，新文案原样保留英文。
+> - **macOS / Windows 版本号不是运行门禁**：可识别的源码和字节码构建会先在本机临时副本上翻译并执行启动自检；通过后才替换。已有词条继续中文，新文案原样保留英文。macOS arm64 的 Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256。
 > - **Linux 本机验证**：Linux x64 glibc 的未收录版本先按程序结构和启动自检验证；不支持 arm64、musl，不代表未来版本全量兼容。
 > - **失败不伤 CLI**：补丁、重打包或启动自检任一步失败，都会保留或恢复原文件；失败只影响中文覆盖，不影响 Claude Code 使用。
 > - **Windows 不热改运行中的 exe**：Claude Code 更新后先保持原版可用；关闭占用窗口后通过已安装的 `claude` 启动器再次启动，自动补丁并自检，无需重装。
-> - **格式变化才停手**：如果未来版本不再是可识别的 native 格式、依赖缺失、提取失败或启动自检失败，只跳过 Layer 4，Layer 1~3 继续生效。
+> - **未识别的构建**：如果原生格式无法识别、AOT 指纹不匹配、依赖缺失、提取或启动自检失败，只跳过 Layer 4，Layer 1~3 继续生效。
 > - **矩阵只记录证据**：纯上游兼容证据可以更新支持矩阵，不要求插件升版；只有插件代码、翻译或 manifest 变化才发布新版。
 > - **已验证版本完整清单**（含个别未收录版本）见 [docs/support-matrix.md](./docs/support-matrix.md)，由脚本自动生成。
 > - Claude Code 从 `2.1.113` 起 npm 主包切换为 native binary，不再包含旧的 `cli.js`；要最完整的翻译请用 `npm install -g @anthropic-ai/claude-code@2.1.112`。
@@ -214,7 +216,7 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 | `curl -fsSL https://claude.ai/install.sh \| bash -s 2.1.285` | Linux x64 glibc 已验证版本（需要 `node-lief >=1.3.0`）；不含 arm64、musl 或未验证版本 |
 | `powershell -File install.ps1` | Windows：旧 npm cli.js 最完整；native .exe `2.1.113 - 2.1.332` 内已验证版本需 `node-lief`；Claude 更新后关闭所有窗口并重跑 |
 
-> **native binary 说明**：官方安装器和新版 npm 包安装的是原生程序。插件会按容器格式翻译：源码构建提取并写回 JS，字节码构建在原字符串占位内写入中文；译文超过占位长度时保留英文。两条路径均在启动自检通过后记录成功，macOS 还会重新签名。已验证版本见[支持矩阵](./docs/support-matrix.md)，不代表完整中文覆盖。Linux x64 glibc 未收录版本须通过本机验证，需要 `node-lief >=1.3.0`。Windows 更新 Claude Code 后，请关闭所有 Claude Code 窗口，再通过已安装的 `claude` 启动器启动。
+> **native binary 说明**：官方安装器和新版 npm 包安装的是原生程序。插件按容器格式翻译：源码构建提取并写回 JS，字节码构建在原字符串占位内写入中文，超长译文保留英文；已核对指纹的 macOS arm64 AOT 构建只重排只读字符串表，不改可执行段。各路径均在启动自检通过后记录成功，macOS 副本使用本地签名。已验证版本见[支持矩阵](./docs/support-matrix.md)，不代表完整中文覆盖。Linux x64 glibc 未收录版本须通过本机验证，需要 `node-lief >=1.3.0`。Windows 更新 Claude Code 后，请关闭所有 Claude Code 窗口，再通过已安装的 `claude` 启动器启动。
 
 安装脚本会自动检测安装方式，无需手动选择。
 <!-- readme-support-window:install-advice:end -->
@@ -228,7 +230,7 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 <details>
 <summary><b>Claude Code 升级后汉化会失效吗？</b></summary>
 
-不会搞坏你的环境。Layer 1~3（动词、提示、语言偏好）始终常驻生效；Layer 4 检测到新版本时会在启动前自动重补丁。即使遇到格式大改的新版，补丁失败也会自动回滚为英文，绝不卡死 Claude Code。
+升级可能让终端界面恢复英文。语言偏好、动词和提示等设置与程序文件分开保存。启用启动修复时，插件会先在副本上验证兼容的补丁，通过后才替换程序。未核对原件指纹和显示常量的 AOT 构建保持原样；明确停用插件且没有启用备用入口时，启动器不会自动打补丁。
 </details>
 
 <details>
@@ -272,7 +274,7 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 
 ## 🌐 English Description
 
-**claude-code-zh-cn** is a Simplified Chinese localization plugin for [Claude Code CLI](https://github.com/anthropics/claude-code). It translates 187 spinner verbs, 41 spinner tips, 2329 UI translations, notification messages, and more.
+**claude-code-zh-cn** is a Simplified Chinese localization plugin for [Claude Code CLI](https://github.com/anthropics/claude-code). It translates 187 spinner verbs, 41 spinner tips, 2414 UI translations, notification messages, and more.
 
 👉 **Full English documentation is available in [README.en.md](./README.en.md).**
 

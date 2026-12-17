@@ -116,6 +116,31 @@ function runPromote(args) {
   });
 }
 
+test("AOT 候选必须提供常量回读和代码段不变的证据，不能用源码重打包冒充", () => {
+  const candidate = candidateResult();
+  const result = candidate.results[0];
+  const proof = result.nativeVerification;
+  const file = tmpFile("aot.json");
+  const run = () => {
+    writeJson(file, candidate);
+    return runPromote(["--candidate", file, "--config", sourceConfig]);
+  };
+  proof.container = "aot";
+  assert.match(run().stderr, /AOT patch evidence/);
+  proof.extract = proof.repack = "not-applicable";
+  proof.aotPatch = "ok";
+  proof.aotTranslations = { patched: result.patchCount, checkedConstants: 5000, aotFormat: 6 };
+  proof.aotLifecycle = { noMatch: "ok", repeat: "ok", uninstall: "ok" };
+  assert.match(run().stderr, /AOT patch evidence/);
+  proof.aotLifecycle.codeUnchanged = "ok";
+  assert.match(run().stderr, /AOT patch evidence/);
+  Object.assign(proof.aotLifecycle, { install: "ok", doctor: "ok", reinstall: "ok", prelaunchReinstall: "ok" });
+  const ok = run();
+  assert.equal(ok.status, 0, ok.stderr);
+  proof.aotTranslations.checkedConstants = 1;
+  assert.match(run().stderr, /AOT patch evidence/);
+});
+
 test("promote-native-candidate advances macOS native source-of-truth from a passing candidate", () => {
   const configPath = copyConfig();
   const candidatePath = tmpFile("candidate.json");

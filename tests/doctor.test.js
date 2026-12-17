@@ -550,6 +550,26 @@ test("runDoctor does not treat macOS native support as Windows native support", 
   assert.equal(result.layer4Status, "unsupported");
 });
 
+test("AOT 容器必须按当前版本、程序、备份及补丁规则核对回执", t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "cczh-doctor-aot-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const pluginRoot = path.join(home, ".claude", "plugins", "claude-code-zh-cn");
+  const targetPath = path.join(home, "claude"), version = "2.1.351";
+  fs.writeFileSync(targetPath, "fixture");
+  fs.writeFileSync(`${targetPath}.zh-cn-backup`, "original");
+  createFakeNativeDoctorPlugin(pluginRoot, { targetPath, version, containerLayout: "aot" });
+  const run = () => runDoctor({ repoRoot, homeDir: home, pluginRoot, claudePath: targetPath, nativePlatform: "darwin-arm64", json: true, color: false });
+  assert.equal(run().layer4Status, "needed");
+  const revision = require("../scripts/native-repair.js").revision(pluginRoot);
+  writeJson(`${targetPath}.zh-cn-repair.json`, { version, patchedHash: "fakehash", sourceHash: "fakehash", revision, patched: 12 });
+  const result = run();
+  assert.equal(result.layer4Status, "partial");
+  assert.match(result.checks.find(x => x.id === "layer4").detail, /Bun AOT.*12/);
+  fs.mkdirSync(path.join(pluginRoot, "scripts"), { recursive: true });
+  fs.writeFileSync(path.join(pluginRoot, "scripts", "patch-aot.js"), "// 新规则");
+  assert.equal(run().layer4Status, "needed");
+});
+
 test("runDoctor explains Bun bytecode containers instead of a generic unsupported note", () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cczh-doctor-bytecode-"));
   const pluginRoot = path.join(home, ".claude", "plugins", "claude-code-zh-cn");
