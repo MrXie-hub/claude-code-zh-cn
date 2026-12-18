@@ -1,10 +1,10 @@
 # Windows x64 · Claude Code 2.1.351
 
-2026-12-18，插件 `2.27.0` 开发版。**Windows x64 运行、安装、升级和卸载验收通过，中文覆盖为部分（PARTIAL）。** 此次只在[支持矩阵](./support-matrix.md)中新增 `2.1.351` 的指定官方构建，不包含 Windows arm64、其他构建、`2.1.333` 至 `2.1.350` 或 Claude Desktop。
+2026-12-18，插件 `2.27.0`。**Windows x64 运行、安装、升级和卸载验收通过，中文覆盖为部分（PARTIAL）。** 此次只在[支持矩阵](./support-matrix.md)中新增 `2.1.351` 的指定官方构建，不包含 Windows arm64、其他构建、`2.1.333` 至 `2.1.350` 或 Claude Desktop。
 
 ## Windows Server 2022 x64 实测
 
-[GitHub Actions 第 7 次运行](https://github.com/MrXie-hub/claude-code-zh-cn/actions/runs/50238704049/job/154945923484)使用提交 `8e13b7c`、Node.js 24.24.0 和 `node-lief@1.3.2`。候选报告 `windows-native-latest-candidate-2.1.351.json` 的 SHA-256 为 `a0eb0d7920dca71d2ec57ed455b22b963a7cc5464962acca947f2d57138bd9ed`。报告通过 `promote-native-candidate.js --platform windows` 校验。
+[首次通过](https://github.com/MrXie-hub/claude-code-zh-cn/actions/runs/50238704049/job/154945923484)的提交为 `8e13b7c`；更新支持清单后，提交 `c328d0f` 在[第二轮实测](https://github.com/MrXie-hub/claude-code-zh-cn/actions/runs/50240650881/job/154952282968)中再次通过，重新生成的支持清单无差异。两次均使用 Node.js 24.24.0 和 `node-lief@1.3.2`，报告 `windows-native-latest-candidate-2.1.351.json` 的 SHA-256 均为 `a0eb0d7920dca71d2ec57ed455b22b963a7cc5464962acca947f2d57138bd9ed`，均通过 `promote-native-candidate.js --platform windows` 校验。
 
 - 在隔离目录测试了 [2.1.332](./windows-2.1.332-local-validation.md) 和 `2.1.351` 两份官方原件。SHA-256 均匹配，Windows `Get-AuthenticodeSignature` 返回 `Valid`。该结论仅指原件，不适用于汉化副本。
 - `--version` 返回 `2.1.351 (Claude Code)`。汉化 1013 处，回读 202226 个字符串常量，可执行段及只读镜像外的字节未变。空主表拒绝写入，重复补丁不改变文件。

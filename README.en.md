@@ -28,9 +28,9 @@ This fork supports only the terminal `claude` command. It does not modify, local
 
 > **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md):** The published plugin `2.26.0` translates 1,013 display strings in the official CLI build. All 11 help commands exited successfully. Coverage is partial. Versions `2.1.333` through `2.1.350` were not verified. Earlier `2.1.332` results: [macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md).
 >
-> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md):** The `2.27.0` development build translated 1,013 display strings on Windows Server 2022. All 11 help commands exited successfully. Coverage is partial. The PowerShell launcher restored Chinese after upgrading from `2.1.332`, and uninstalling restored the original `2.1.351` executable. The [support matrix](./docs/support-matrix.md) excludes the intervening versions. The published `v2.26.0` does not include this Windows change.
+> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md):** Plugin `2.27.0` translated 1,013 display strings on Windows Server 2022. All 11 help commands exited successfully. Coverage is partial. The PowerShell launcher restored Chinese after upgrading from `2.1.332`, and uninstalling restored the original `2.1.351` executable. The [support matrix](./docs/support-matrix.md) excludes the intervening versions.
 >
-> **Installing the macOS `2.1.351` translations:** Use the remote installer for the published plugin or run `bash install.sh` from the `v2.26.0` checkout. For verified Windows builds, use this fork’s `install.ps1` as described below.
+> **Installing the `2.1.351` translations:** On Windows x64, download **Source code (zip)** from [v2.27.0](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0), extract it and run `install.ps1` as described below. On macOS arm64, use the remote installer or run `bash install.sh` from the same source tree.
 
 ## 📢 Sponsor
 
@@ -96,7 +96,7 @@ The macOS arm64 Claude Code `2.1.296` display modules use `using` declarations. 
 curl -fsSL https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest/download/install-remote.sh | bash
 ```
 
-**Windows:** Close all Claude Code windows. To test CLI `2.1.351`, use the `2.27.0` plugin source that includes this change, not `v2.26.0` or earlier. For published versions, download **Source code (zip)** for the matching tag from [this fork's Releases](https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest). Extract it and open PowerShell in the directory containing `install.ps1`:
+**Windows:** Close all Claude Code terminal windows. Download **Source code (zip)** from [this fork’s v2.27.0 release](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0). Extract it and open PowerShell in the directory containing `install.ps1`. The modified executable no longer has a valid vendor signature. If your device requires one, keep the official executable.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -104,7 +104,7 @@ claude --version
 claude --help
 ```
 
-With Git, clone `https://github.com/MrXie-hub/claude-code-zh-cn.git` once. In a clean checkout, run `git fetch origin --tags`, then `git switch --detach <plugin-tag-or-commit>` with the actual plugin tag or commit hash in place of the placeholder. Use the same revision on each device and run the installer locally. Do not copy a patched executable or its backup between devices.
+With Git, clone `https://github.com/MrXie-hub/claude-code-zh-cn.git` once. In a clean checkout, run `git fetch origin --tags` and `git switch --detach v2.27.0`. `v2.27.0` is the plugin tag, not the CLI version. Use the same revision on each device and run the installer locally. Do not copy a patched executable or its backup between devices.
 
 ### Option B: Via Official Claude Code Plugin Marketplace
 

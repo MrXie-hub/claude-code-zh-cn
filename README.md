@@ -30,9 +30,9 @@
 
 > **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md)**：插件 `2.26.0` 在官方 CLI 副本上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。未验证 `2.1.333` 至 `2.1.350`。此前的 `2.1.332` 验收记录：[macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md)。
 >
-> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md)**：插件 `2.27.0` 开发版在 Windows Server 2022 上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。已验证从 `2.1.332` 升级后启动恢复中文，卸载还原新版原件。中间版本未纳入[支持矩阵](./docs/support-matrix.md)。已发布的 `v2.26.0` 不含本次 Windows 适配。
+> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md)**：插件 `2.27.0` 在 Windows Server 2022 上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。从 `2.1.332` 升级后，PowerShell 启动器可恢复中文；卸载后还原 `2.1.351` 官方原件。中间版本未纳入[支持矩阵](./docs/support-matrix.md)。
 >
-> **安装 macOS `2.1.351` 的汉化**：使用下方远程脚本安装发布版，或在 `v2.26.0` 检出目录运行 `bash install.sh`。Windows 请按下方说明使用本 fork 的 `install.ps1`。
+> **安装 `2.1.351` 的汉化**：Windows x64 请从 [v2.27.0](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0) 下载 **Source code (zip)**，解压后按下方说明运行 `install.ps1`。macOS arm64 可使用下方远程脚本，或在同一版源码目录运行 `bash install.sh`。
 
 ## 📢 赞助商
 
@@ -99,7 +99,7 @@ https://github.com/user-attachments/assets/ff572893-f927-402c-9217-f68f04f4c9d5
 curl -fsSL https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest/download/install-remote.sh | bash
 ```
 
-**Windows：** 先关闭所有 Claude Code 窗口。测试 CLI `2.1.351` 时，使用含本次适配的插件 `2.27.0` 源码，不能用 `v2.26.0` 或更早的压缩包。安装已发布版本时，请从本 fork 的 [Releases](https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest) 下载对应标签的 **Source code (zip)**。在解压后含 `install.ps1` 的目录打开 PowerShell：
+**Windows：** 先关闭所有 Claude Code 终端窗口。从本 fork 的 [v2.27.0 Release](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0) 下载 **Source code (zip)**，解压后在含 `install.ps1` 的目录打开 PowerShell。Windows 汉化副本的原厂签名不再有效；若设备要求有效的厂商签名，请保留官方原件。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -107,7 +107,7 @@ claude --version
 claude --help
 ```
 
-用 Git 的设备只需克隆一次：`git clone https://github.com/MrXie-hub/claude-code-zh-cn.git`。在干净的克隆目录里运行 `git fetch origin --tags`，再用 `git switch --detach <插件标签或提交哈希>` 选中具体版本，替换尖括号内的占位内容后执行。多台设备应使用同一个插件版本，在各自机器上运行安装命令，不要复制 `claude.exe` 或 `.zh-cn-backup`。
+使用 Git 时，首次运行 `git clone https://github.com/MrXie-hub/claude-code-zh-cn.git`。在干净的克隆目录里运行 `git fetch origin --tags`，再用 `git switch --detach v2.27.0` 选中本版源码。`v2.27.0` 是插件标签，不是 CLI 版本。多台设备请使用同一个插件版本，分别运行安装命令，不要复制 `claude.exe` 或 `.zh-cn-backup`。
 
 ### 选项 B：通过 Claude Code 官方插件市场安装
 
