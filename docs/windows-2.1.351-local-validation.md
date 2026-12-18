@@ -1,6 +1,15 @@
-# Windows x64 · Claude Code 2.1.351 候选
+# Windows x64 · Claude Code 2.1.351
 
-2026-12-18，插件 `2.27.0` 开发版。**真实 EXE 静态验证通过；Windows x64 运行验收待完成。** 当前 [Windows 已验证版本](./support-matrix.md)仍以 [2.1.332](./windows-2.1.332-local-validation.md) 为上限。这里的结果不适用于 Windows arm64、其他构建、`2.1.333` 至 `2.1.350` 或 Claude Desktop。
+2026-12-18，插件 `2.27.0` 开发版。**Windows x64 运行、安装、升级和卸载验收通过，中文覆盖为部分（PARTIAL）。** 此次只在[支持矩阵](./support-matrix.md)中新增 `2.1.351` 的指定官方构建，不包含 Windows arm64、其他构建、`2.1.333` 至 `2.1.350` 或 Claude Desktop。
+
+## Windows Server 2022 x64 实测
+
+[GitHub Actions 第 7 次运行](https://github.com/MrXie-hub/claude-code-zh-cn/actions/runs/50238704049/job/154945923484)使用提交 `8e13b7c`、Node.js 24.24.0 和 `node-lief@1.3.2`。候选报告 `windows-native-latest-candidate-2.1.351.json` 的 SHA-256 为 `a0eb0d7920dca71d2ec57ed455b22b963a7cc5464962acca947f2d57138bd9ed`。报告通过 `promote-native-candidate.js --platform windows` 校验。
+
+- 在隔离目录测试了 [2.1.332](./windows-2.1.332-local-validation.md) 和 `2.1.351` 两份官方原件。SHA-256 均匹配，Windows `Get-AuthenticodeSignature` 返回 `Valid`。该结论仅指原件，不适用于汉化副本。
+- `--version` 返回 `2.1.351 (Claude Code)`。汉化 1013 处，回读 202226 个字符串常量，可执行段及只读镜像外的字节未变。空主表拒绝写入，重复补丁不改变文件。
+- 主帮助及 `agents`、`auth`、`auto-mode`、`doctor`、`install`、`mcp`、`plugin`、`setup-token`、`update`、`ultrareview` 的 `--help` 全部退出码为 0。主帮助有 2 条英文行警告：`parent_tool_use_id 的 assistant/user` 和 `prompt_suggestion`。协议标识保留原文；这不是对所有交互菜单的覆盖率统计。
+- 安装、诊断、重装和同版原件覆盖后的启动修复均通过。另从 `2.1.332` 字节码版升级到 `2.1.351` AOT 版，不重装插件，用 PowerShell 启动器打开帮助即恢复中文。卸载后 SHA-256 与 **2.1.351 官方原件**一致，备份和临时插件均已移除。
 
 ## 真实程序的静态检查
 
@@ -14,9 +23,9 @@
 
 如已有此构建的官方原件，可将 `CCZH_WINDOWS_AOT_EXE` 设为其绝对路径，运行 `node --test tests/patch-aot.test.js`。该项测试只读文件，在内存中重建并核对译文，不启动 EXE，也不能生成运行验收报告。
 
-## Windows x64 运行验收
+## 在 Windows x64 上复验
 
-在 Windows x64 上准备 Node.js 24、npm、PowerShell 7 和 `node-lief@1.3.2`。在本次候选源码根目录运行下列命令。脚本使用隔离目录下载并测试两个固定版本的官方副本，不以日常使用的 CLI 作为测试目标。最后一步只检查报告，不写支持清单。
+准备 Node.js 24、npm、PowerShell 7、Windows PowerShell 5.1 和 `node-lief@1.3.2`。在仓库根目录用 PowerShell 7 运行下列命令。脚本在隔离目录下载并测试两个固定版本的官方副本，不使用日常安装的 CLI。仅在验签和安装测试的子进程中移除继承的 `PSModulePath`，由 Windows PowerShell 5.1 初始化自己的模块目录。最后一步只检查报告，不写支持清单。
 
 ```powershell
 $report = Join-Path $env:TEMP "cczh-windows-2.1.351-$([guid]::NewGuid()).json"
@@ -27,4 +36,4 @@ if ($LASTEXITCODE -ne 0) { throw "报告未通过支持边界检查：$report" }
 Write-Output $report
 ```
 
-需要看到两份官方原件的 Authenticode 校验通过、版本正确、主帮助显示中文、11 个帮助入口均正常退出。报告还必须记录空表拒写、重复补丁、代码与镜像外字节不变、安装、诊断、重装、同版覆盖后启动修复，以及 `2.1.332 → 2.1.351` 的 `upgrade: "ok"`。卸载后应恢复 **2.1.351** 官方原件，而不是退回旧版。任一项失败或跳过，都不能据此更新支持矩阵。
+复验时确认 `runtimeStatus: "pass"`、11 个帮助入口全部正常退出，以及 `aotLifecycle` 中的 `originalAuthenticode`、`upgrade` 和 `uninstall` 均为 `"ok"`。任一必测项失败或跳过，都不能据此更新支持矩阵。
