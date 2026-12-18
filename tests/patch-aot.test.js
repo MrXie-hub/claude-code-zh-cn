@@ -63,6 +63,15 @@ test("AOT：短串转 UTF-16 不破坏共享前缀、独立记录、同名键或
   for (const index of [11, 14, 17, 22]) assert.deepEqual(after.sections[index].bytes, source.sections[index].bytes);
 });
 
+test("AOT 文案差异审计直接读取常量并去重，不把它们当作 JS 源码", () => {
+  const { collectAotInventory } = require("../scripts/generate-upstream-text-diff.js");
+  const image = fixture();
+  assert.deepEqual(collectAotInventory(image).sort(), ["Your prompt", "Your prompt box", "box!"]);
+  assert.deepEqual(image, fixture());
+  const translated = rebuild(image, readTables(image), new Map([[0, "提示词"], [1, "提示框"]]));
+  assert.deepEqual(collectAotInventory(translated).sort(), ["Your prompt", "box!"]);
+});
+
 test("AOT：独占哈希槽可改存范围，Strings 同时使用的哈希保持原样", () => {
   const image = fixture(16), source = readTables(image);
   // 去掉第四条的预存哈希，余下的共享哈希不能给第二条短串用。
@@ -111,6 +120,79 @@ test("AOT：拒绝未知构建、格式、重叠表、越界记录和空间不�
   assert.deepEqual(image, fixture());
 });
 
+test("AOT：PE 和 Mach-O 必须分别匹配格式、版本、原件指纹、常量表与标题编号", () => {
+  const { findAotBuild } = require("../scripts/patch-aot.js");
+  const win = { format: "PE", version: "2.1.351", sourceHash: "75202132ee12f652d018d711092243bbfce75c36b450b3d705ade897f6196f5a" };
+  const mac = { format: "MachO", version: "2.1.351", sourceHash: "0f19a841eeb28706d4264421655fdf2a456d256ec2f3a154ee7f0bce0171634c" };
+  const image = fixture();
+  for (const [context, other] of [[win, mac], [mac, win]]) {
+    for (const invalid of [{ format: other.format }, { sourceHash: other.sourceHash }, { version: "2.1.352" }, { format: "ELF" }]) {
+      assert.throws(() => patchAot(image, new Map(), { ...context, ...invalid }), /指纹/);
+    }
+    assert.throws(() => patchAot(image, new Map(), context), /构建常量表/);
+  }
+  const pe = findAotBuild(win.format, win.version);
+  assert.deepEqual([pe.count, pe.placed], [202226, 126343]);
+  assert.deepEqual([...pe.titles], [[178771, "Options:"], [178772, "Arguments:"], [185398, "Commands:"]]);
+  assert.deepEqual([...findAotBuild(mac.format, mac.version).titles.keys()], [182088, 182089, 188697]);
+  const ids = new Set(pe.displayIds);
+  assert.equal(ids.size, pe.displayIds.length);
+  assert.ok(pe.displayIds.every(i => Number.isInteger(i) && i >= 0 && i < pe.count));
+  assert.equal(ids.size, 1013);
+  for (const i of [7200, 7224, 97577, 143875, 186003, 190571, ...pe.titles.keys()]) assert.ok(ids.has(i));
+  // 共享前缀、写给模型的计划修订/初始化指令和另一平台的标题不能跟着翻译。
+  for (const i of [1060, 8555, 8569, 13443, 13785, 14286, 23367, 24680, 25165, 47201, 101678, 170943, 172225,
+    ...findAotBuild(mac.format, mac.version).titles.keys()]) assert.ok(!ids.has(i));
+  assert.deepEqual(image, fixture());
+});
+
+// 可在非 Windows 主机上复核真实原件；不运行、不落盘，不生成可推广的运行报告。
+test("Windows 2.1.351 官方样本：静态重建、全量回读、英文参数和非显示项不变", {
+  skip: process.env.CCZH_WINDOWS_AOT_EXE ? false : "通过 CCZH_WINDOWS_AOT_EXE 指定官方 Windows x64 2.1.351 原件",
+}, () => {
+  const fs = require("node:fs"), crypto = require("node:crypto");
+  const io = require("../bun-binary-io.js");
+  const { translationTable } = require("../scripts/patch-bytecode.js");
+  const sha = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
+  const exe = process.env.CCZH_WINDOWS_AOT_EXE, file = fs.readFileSync(exe);
+  const sourceHash = sha(file);
+  assert.equal(sourceHash, "75202132ee12f652d018d711092243bbfce75c36b450b3d705ade897f6196f5a");
+  const { format, aot } = io.extractNativeBun(io.loadNodeLief(), exe, { allowAot: true, file });
+  assert.equal(format, "PE");
+  assert.deepEqual([aot.offset, aot.offset + aot.image.length, aot.codeEnd], [92108800, 149256192, 310704128]);
+  const context = { format, version: "2.1.351", sourceHash };
+  const patch = table => patchAot(aot.image, table, context);
+  const empty = patch(translationTable([], { mainTableOnly: true, preferFull: true }));
+  assert.equal(empty.summary.patched, 0);
+  assert.equal(empty.data, aot.image);
+  const table = translationTable(require("../cli-translations.json"), { preferFull: true });
+  const { data, summary } = patch(table);
+  assert.equal(summary.patched, 1013);
+  assert.equal(summary.checkedConstants, 202226);
+  assert.ok(data.equals(patch(table).data));
+  const before = readTables(aot.image), after = readTables(data);
+  assert.equal(before.count, after.count);
+  assert.ok(after.text.subarray(0, before.text.length).equals(before.text));
+  for (const [i, section] of before.sections.entries()) {
+    if (![12, 13, 15].includes(i)) assert.ok(after.sections[i].bytes.equals(section.bytes), `表 ${i}`);
+  }
+  const changed = [];
+  const flags = s => [...new Set(s.match(/--[a-z][a-z0-9-]*/g) || [])].sort();
+  for (let i = 0; i < before.count; i++) {
+    const en = before.decode(before.cell(i)), zh = after.decode(after.cell(i));
+    if (en === zh) continue;
+    assert.equal(zh, table.get(en), `常量 ${i}`);
+    assert.deepEqual(flags(zh), flags(en), `常量 ${i} 的长参数`);
+    changed.push(en);
+  }
+  // 固定完整显示原文集合，而非仅断言命中数。误选同样数量的协议或模型文本也会失败。
+  assert.equal(sha(JSON.stringify(changed.sort())), "2be807a01120db711a23c0d2c7cacb6cb5f580a853fdd907827ef2e0344d0477");
+  for (const [i, zh] of [[7200, "你的提示词"], [178771, "选项："], [178772, "参数："], [185398, "命令："]]) {
+    assert.equal(after.decode(after.cell(i)), zh);
+  }
+  assert.equal(sha(file), sourceHash);
+});
+
 test("2.1.351 的帮助保留参数、示例和信任提醒", () => {
   const table = require("../cli-translations.json");
   for (const [prefix, required] of [
@@ -134,6 +216,19 @@ test("2.1.351 的帮助保留参数、示例和信任提醒", () => {
     assert.equal(rows.length, 1, String(prefix));
     for (const token of required) assert.ok(rows[0].zh.includes(token), token);
   }
+});
+
+test("AOT：整句词表保护协议和分类器，并优先保留完整的参数说明", () => {
+  const { translationTable } = require("../scripts/patch-bytecode.js");
+  const table = translationTable([
+    { en: "[Image #", zh: "图片编号" }, { en: "Permission denied", zh: "拒绝访问" },
+    { en: "Thinking…", zh: "思考中…", skipPatch: true }, { en: "Cooked", zh: "处理完毕", skipPatch: true },
+    { en: "Waiting…", zh: "正在等待…" },
+  ], { preferFull: true });
+  for (const key of ["[Image #", "Permission denied", "Thinking…", "Cooked"]) assert.ok(!table.has(key));
+  assert.equal(table.get("Waiting…"), "正在等待…");
+  assert.equal(table.get("Add an MCP server"), "添加 MCP 服务器");
+  assert.equal(translationTable([], { preferFull: true, mainTableOnly: true }).size, 0);
 });
 
 test("AOT 专用片段不进入通用主表和旧字节码池，不改变快捷键", () => {

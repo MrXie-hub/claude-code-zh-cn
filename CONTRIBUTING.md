@@ -82,7 +82,9 @@ CI 有两道检查：
 
 候选版本先运行 `scripts/verify-upstream-compat.js`，通过后更新支持清单。字节码和 AOT 构建都要额外传入 `--verify-install`，在隔离用户目录及官方程序副本上检查完整安装、诊断、重复安装和卸载；未进入 Linux 支持清单的版本不能用此步骤宣称安装成功。
 
-macOS arm64 的 `aot` 与旧 `bytecode` 不共用字符串布局。AOT 只接受已核实的原件 SHA-256；更换构建时必须重新核对显示常量的编号、英文全文和引用用途。不要把 `__bun_data` 当作旧的 `__bun`，也不要对 AOT 执行源码提取或重打包。候选报告须包含 `aotTranslations.checkedConstants`、`aotLifecycle.codeUnchanged` 和实际运行结果；静态匹配不能作为推广证据。
+macOS arm64 和 Windows x64 的 `aot` 与旧 `bytecode` 不共用字符串布局。AOT 只接受已核实的原件 SHA-256；更换构建时必须重新核对显示常量的编号、英文全文和引用用途。不要把 `__bun_data` 或跨两个 `.bundata` 节的镜像当作旧单节容器，也不要对 AOT 执行源码提取或重打包。候选报告须包含 `aotTranslations.checkedConstants`、`aotLifecycle.codeUnchanged` 和实际运行结果；静态匹配不能作为推广证据。
+
+Windows x64 `2.1.351` 的 `--verify-install` 还会核对两份官方原件的 SHA-256 和 Authenticode 签名，比较只读镜像外的全部字节，并验证 `2.1.332 → 2.1.351` 的启动器升级和卸载。使用 `--fixtures-dir` 时须同时提供两个版本。可在 `Native Latest Candidate` 手动运行时选择 `windows_only`，只生成 Windows 验收报告和支持清单差异，不创建 PR。见 [Windows 验收步骤](./docs/windows-2.1.351-local-validation.md)。
 
 `scripts/verify-native-upgrade.sh` 先验证升级到当前平台已收录的最高版本，必须由启动器重新汉化并在卸载后还原原件。若 npm `latest` 不同，再单独跑一次升级。只有清单外且探测为 `unknown` 的构建才检查保留原版：启动器的帮助和版本必须与官方一致，升级和卸载均不得改写新程序。已收录版本和可识别的布局仍须成功汉化，不能用保留原版替代通过。
 

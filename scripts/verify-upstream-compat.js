@@ -5,7 +5,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const crypto = require("node:crypto");
+const { hash } = require("./native-repair.js");
 const { execFileSync, spawnSync } = require("node:child_process");
 
 const isWindows = process.platform === "win32";
@@ -17,14 +17,11 @@ const binaryIoPath = path.join(repoRoot, "bun-binary-io.js");
 const translationsPath = path.join(repoRoot, "cli-translations.json");
 
 function execFile(cmd, args, opts) {
-  if (isWindows) {
+  // 只让 npm.cmd 经过命令解释器，含空格的 EXE 和脚本路径作为独立参数传递。
+  if (isWindows && cmd === "npm") {
     return execFileSync(cmd, args, { ...opts, shell: true });
   }
   return execFileSync(cmd, args, opts);
-}
-
-function spawnFile(cmd, args, opts) {
-  return spawnSync(cmd, args, isWindows ? { ...opts, shell: true } : opts);
 }
 
 function fail(message) {
@@ -364,7 +361,7 @@ function downloadPackage(packageName, version, packagesDir) {
   }
 
   fs.mkdirSync(versionRoot, { recursive: true });
-  const tarball = execFile("npm", ["pack", `${packageName}@${version}`, "--silent"], {
+  const tarball = execFile("npm", ["pack", `${packageName}@${version}`, "--silent", "--ignore-scripts"], {
     cwd: versionRoot,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -502,6 +499,21 @@ function checkNativeDeps() {
   }).trim();
 }
 
+function windowsBinary(packageDir) {
+  const exe = path.join(packageDir, "claude.exe");
+  return fs.existsSync(exe) ? exe : path.join(packageDir, "bin", "claude.exe");
+}
+
+// 只在 Windows 上验官方原件。PE 中的证书字节未变不表示修改后的文件仍有有效签名。
+function verifyAuthenticode(file) {
+  const status = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+    "(Get-AuthenticodeSignature -LiteralPath $env:CCZH_VERIFY_EXE -ErrorAction Stop).Status.ToString()"], {
+    env: { ...process.env, CCZH_VERIFY_EXE: file }, encoding: "utf8", timeout: 60000,
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  if (status !== "Valid") fail(`Windows original Authenticode verification failed: ${status}`);
+}
+
 function runNativeVerification(config, args, version, packageDir, kind) {
   if (!args.nativeMacosArm64 && !args.nativeLinuxX64 && !args.nativeWindowsX64) {
     return nativeSkipResult(version, kind, "native verification not enabled");
@@ -534,10 +546,7 @@ function runNativeVerification(config, args, version, packageDir, kind) {
     return nativeSkipResult(version, kind, "native verification requires platform package");
   }
 
-  const windowsRootBinary = path.join(packageDir, "claude.exe");
-  const binaryPath = args.nativeWindowsX64
-    ? (fs.existsSync(windowsRootBinary) ? windowsRootBinary : path.join(packageDir, "bin", "claude.exe"))
-    : path.join(packageDir, "claude");
+  const binaryPath = args.nativeWindowsX64 ? windowsBinary(packageDir) : path.join(packageDir, "claude");
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cczh-native-compat-"));
   const extractedJs = path.join(tmpDir, "extracted.js");
   const patchedBinary = path.join(tmpDir, args.nativeWindowsX64 ? "claude-patched.exe" : "claude-patched");
@@ -562,17 +571,25 @@ function runNativeVerification(config, args, version, packageDir, kind) {
     const container = execFile("node", [binaryIoPath, "probe", binaryPath], {
       cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
     }).trim();
+    const windowsAot = args.nativeWindowsX64 && container === "aot";
+    const windowsBuild = args.nativeWindowsX64 && require("./patch-aot.js").findAotBuild("PE", version);
+    if (windowsBuild && !windowsAot) {
+      fail(`Windows ${version} requires a split PE AOT container`);
+    }
     fs.copyFileSync(binaryPath, patchedBinary);
     fs.chmodSync(patchedBinary, 0o755);
     let patchCount, bytecodePatch, bytecodeLifecycle;
     let residue = [], missingRequired = [];
     if (container === "bytecode" || container === "aot") {
       const engine = path.join(repoRoot, "scripts", "patch-bytecode.js");
-      const hash = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
       const originalHash = hash(patchedBinary);
+      if (windowsAot) {
+        if (!isWindows || process.arch !== "x64" || windowsBuild?.sha256 !== originalHash) fail("Windows AOT original build mismatch");
+        verifyAuthenticode(patchedBinary);
+      }
       const emptyTranslations = path.join(tmpDir, "empty-translations.json");
       fs.writeFileSync(emptyTranslations, "[]");
-      const noMatch = spawnFile("node", [engine, "patch", patchedBinary, emptyTranslations, "--json", "--main-table-only"], { encoding: "utf8" });
+      const noMatch = spawnSync("node", [engine, "patch", patchedBinary, emptyTranslations, "--json", "--main-table-only"], { encoding: "utf8" });
       if (noMatch.status === 0 || hash(patchedBinary) !== originalHash) fail(`${container} no-match must fail without changing the executable`);
       if (container === "aot" && (noMatch.status !== 1 || !/没有命中可翻译/.test(noMatch.stderr) ||
           fs.existsSync(`${patchedBinary}.zh-cn-backup`))) fail("AOT empty table did not fail cleanly");
@@ -589,9 +606,16 @@ function runNativeVerification(config, args, version, packageDir, kind) {
         const before = fs.readFileSync(binaryPath);
         const { aot } = io.extractNativeBun(io.loadNodeLief(), binaryPath, { allowAot: true, file: before });
         const start = aot.offset + aot.image.length;
-        const code = before.subarray(start, aot.codeEnd);
-        if (!fs.readFileSync(patchedBinary).subarray(start, aot.codeEnd).equals(code)) fail("Bun AOT code segment changed");
+        const after = fs.readFileSync(patchedBinary);
+        if (!after.subarray(start, aot.codeEnd).equals(before.subarray(start, aot.codeEnd))) fail("Bun AOT code segment changed");
         bytecodeLifecycle.codeUnchanged = "ok";
+        if (windowsAot) {
+          if (!after.subarray(0, aot.offset).equals(before.subarray(0, aot.offset)) ||
+              !after.subarray(start).equals(before.subarray(start))) fail("PE bytes outside the read-only AOT image changed");
+          bytecodeLifecycle.outsideImageUnchanged = "ok";
+          bytecodeLifecycle.originalAuthenticode = "ok";
+          bytecodePatch.sourceHash = originalHash;
+        }
       }
     } else if (container === "source-js") {
       execFile("node", [binaryIoPath, "extract", binaryPath, extractedJs], {
@@ -616,24 +640,16 @@ function runNativeVerification(config, args, version, packageDir, kind) {
       });
     }
 
-    const tempHome = path.join(tmpDir, "home");
-    fs.mkdirSync(tempHome, { recursive: true });
     const versionOutput = execFile(patchedBinary, ["--version"], {
       cwd: tmpDir,
       encoding: "utf8",
       timeout: 20000,
-      env: {
-        ...process.env,
-        HOME: tempHome,
-        XDG_CONFIG_HOME: path.join(tempHome, ".config"),
-        XDG_CACHE_HOME: path.join(tempHome, ".cache"),
-        XDG_DATA_HOME: path.join(tempHome, ".local", "share"),
-      },
+      env: isolatedRuntimeEnv(tmpDir),
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
     const displayAudit = runDisplayAudit(config, {
       run: (runArgs, runtimeOptions) =>
-        spawnFile(patchedBinary, runArgs, {
+        spawnSync(patchedBinary, runArgs, {
           ...runtimeOptions,
           encoding: "utf8",
         }),
@@ -647,14 +663,25 @@ function runNativeVerification(config, args, version, packageDir, kind) {
     );
     if (bytecodeLifecycle) {
       execFile("node", [path.join(repoRoot, "scripts", "patch-bytecode.js"), "restore", patchedBinary], { stdio: ["ignore", "ignore", "pipe"] });
-      const restoredHash = crypto.createHash("sha256").update(fs.readFileSync(patchedBinary)).digest("hex");
+      const restoredHash = hash(patchedBinary);
       if (restoredHash !== bytecodeLifecycle.originalHash) fail("bytecode uninstall did not restore the original executable");
       delete bytecodeLifecycle.originalHash;
       bytecodeLifecycle.uninstall = "ok";
       if (args.verifyInstall) {
-        Object.assign(bytecodeLifecycle, JSON.parse(execFile("node", [path.join(repoRoot, "scripts", "verify-native-install.js"), patchedBinary], {
+        const install = (...files) => JSON.parse(execFile(process.execPath, [path.join(repoRoot, "scripts", "verify-native-install.js"), ...files], {
           encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-        })));
+        }));
+        Object.assign(bytecodeLifecycle, install(patchedBinary));
+        if (windowsAot) {
+          // 另跑一次旧字节码 → AOT；不能用同版覆盖或保留英文原件代替跨版升级。
+          const upgradeFrom = "2.1.332";
+          const old = windowsBinary(resolvePackageDir(config, args, upgradeFrom));
+          if (hash(old) !== "e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320") fail("Windows upgrade source mismatch");
+          verifyAuthenticode(old);
+          const upgrade = install(old, patchedBinary);
+          if (upgrade.upgrade !== "ok" || upgrade.uninstall !== "ok") fail("Windows AOT upgrade failed");
+          Object.assign(bytecodeLifecycle, { upgradeFrom, upgrade: upgrade.upgrade });
+        }
       }
       if (container === "aot") delete bytecodePatch.backup; // 临时备份已还原，不在报告中保留本机路径。
     }
@@ -675,7 +702,7 @@ function runNativeVerification(config, args, version, packageDir, kind) {
         repack: bytecodePatch ? "not-applicable" : "ok",
         ...(container === "aot" ? { aotPatch: "ok", aotTranslations: bytecodePatch, aotLifecycle: bytecodeLifecycle }
           : bytecodePatch ? { bytecodePatch: "ok", bytecodeTranslations: bytecodePatch, bytecodeLifecycle } : {}),
-        codeSignature: args.nativeLinuxX64 ? "not-required" : "ok",
+        codeSignature: args.nativeMacosArm64 ? "ok" : "not-required",
         versionOutput,
       },
       ...(displayAudit ? { displayAudit } : {}),
@@ -1078,7 +1105,7 @@ function evaluateVersion(config, args, version) {
   const missingRequired = collectMissingRequired(original, patched, config.checks);
   const displayAudit = runDisplayAudit(config, {
     run: (runArgs, runtimeOptions) =>
-      spawnFile("node", [cliFile, ...runArgs], {
+      spawnSync("node", [cliFile, ...runArgs], {
         ...runtimeOptions,
         encoding: "utf8",
       }),

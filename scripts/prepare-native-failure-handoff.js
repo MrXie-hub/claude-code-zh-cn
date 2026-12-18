@@ -154,7 +154,7 @@ function renderReport({ candidate, result, textReport, runUrl, headSha, platform
     "## Takeover Commands",
     "",
     "```bash",
-    `node scripts/verify-upstream-compat.js --baseline ${version} --skip-latest ${platform.verifyFlag} --json`,
+    `node scripts/verify-upstream-compat.js --baseline ${version} --skip-latest ${platform.verifyFlag} --json --verify-install --fail-on-skip`,
     `node scripts/generate-upstream-text-diff.js --to ${version} ${platform.verifyFlag}`,
     `node scripts/promote-native-candidate.js --candidate <candidate-json> --platform ${platformName}`,
     "```",

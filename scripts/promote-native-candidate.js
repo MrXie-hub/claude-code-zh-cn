@@ -299,9 +299,31 @@ function validateCandidate(config, payload, platformName) {
     reasons.push(`native package boundary failed: expected ${expectedPackage}, got ${native.packageName}`);
   }
 
+  const windowsBuild = platformName === "windows" && require("./patch-aot.js").findAotBuild("PE", result.version);
+  if (windowsBuild && native.container !== "aot") {
+    reasons.push("Windows AOT build requires AOT verification, not source or bytecode");
+  }
   if (native.container === "aot") {
     const proof = native.aotTranslations;
-    if (native.platform !== "darwin-arm64" || native.aotPatch !== "ok" || proof?.aotFormat !== 6 ||
+    if (platformName === "windows") {
+      const lifecycle = native.aotLifecycle;
+      const commands = result.displayAudit?.commands;
+      const required = config.checks?.displayAudit?.commands;
+      if (result.runtimeStatus !== "pass" || !Array.isArray(commands) || !Array.isArray(required) || !required.length ||
+          required.some(({ id, args }) => !commands.some(cmd =>
+            cmd?.id === id && cmd.status === 0 && ["pass", "partial"].includes(cmd.audit) && JSON.stringify(cmd.args) === JSON.stringify(args)))) {
+        reasons.push("Windows AOT help execution evidence missing or inconsistent");
+      }
+      if (!windowsBuild || native.packageName !== expectedPackage || native.detect !== "native-bun" ||
+          native.extract !== "not-applicable" || native.repack !== "not-applicable" ||
+          proof?.sourceHash !== windowsBuild.sha256 || proof?.checkedConstants !== windowsBuild.count ||
+          proof?.version !== result.version || proof?.patched !== windowsBuild.displayIds.length ||
+          native.codeSignature !== "not-required" || lifecycle?.originalAuthenticode !== "ok" ||
+          lifecycle?.outsideImageUnchanged !== "ok" || lifecycle?.upgradeFrom !== "2.1.332" || lifecycle?.upgrade !== "ok") {
+        reasons.push("Windows AOT original, read-only image or upgrade evidence missing or inconsistent");
+      }
+    }
+    if (!["darwin-arm64", "win32-x64"].includes(native.platform) || native.aotPatch !== "ok" || proof?.aotFormat !== 6 ||
         proof.patched !== result.patchCount || !Number.isInteger(proof.checkedConstants) || proof.checkedConstants < result.patchCount ||
         ["noMatch", "repeat", "uninstall", "codeUnchanged", "install", "doctor", "reinstall", "prelaunchReinstall"]
           .some(check => native.aotLifecycle?.[check] !== "ok")) {

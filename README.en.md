@@ -26,9 +26,11 @@ This fork supports only the terminal `claude` command. It does not modify, local
 
 ---
 
-> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md):** Plugin `2.26.0` on this branch translates 1,013 display strings in the official CLI build. All 11 help commands exited successfully. Coverage is partial. Versions `2.1.333` through `2.1.350` were not verified. Earlier `2.1.332` results: [macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md).
+> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md):** The published plugin `2.26.0` translates 1,013 display strings in the official CLI build. All 11 help commands exited successfully. Coverage is partial. Versions `2.1.333` through `2.1.350` were not verified. Earlier `2.1.332` results: [macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md).
 >
-> **Installing the `2.1.351` translations:** Run `bash install.sh` from a checkout containing this change. The remote installer follows published releases; `v2.25.0` does not include the AOT handler. On Windows, use this fork’s `install.ps1` as described below.
+> **[Windows x64 · Claude Code `2.1.351` candidate](./docs/windows-2.1.351-local-validation.md):** Static checks on the official EXE confirmed 1,013 translated display strings. Windows runtime and installation tests are pending. The verified Windows ceiling remains `2.1.332`; `v2.26.0` does not include Windows AOT support.
+>
+> **Installing the macOS `2.1.351` translations:** Use the remote installer for the published plugin or run `bash install.sh` from the `v2.26.0` checkout. For verified Windows builds, use this fork’s `install.ps1` as described below.
 
 ## 📢 Sponsor
 
@@ -158,8 +160,8 @@ The plugin separates user preferences from version-specific UI translations:
 2. **Layer 2: Hook System**: Intercepts notifications and session initialization.
 3. **Layer 3: Official Plugin System**: Delivers Chinese output styles natively.
 4. **Layer 4: Build-specific UI patching**:
-   - Selects a source, bytecode or AOT handler. The macOS arm64 AOT handler checks the original build hash and redirects matched display constants without overwriting shared text, identifier data or executable code.
-   - Creates a candidate from the original and checks the CLI version and Chinese help before replacement. On macOS the modified copy is signed locally, not by the vendor.
+   - Selects a source, bytecode or AOT handler. macOS arm64 and Windows x64 use separate AOT build hashes and display constant IDs. Shared text, identifier data and executable code stay unchanged.
+   - Creates a candidate from the original and checks the CLI version and Chinese help before replacement. On macOS the modified copy is signed locally. On Windows, the vendor’s Authenticode signature is no longer valid on the modified copy. Keep the official executable if your device requires a valid vendor signature.
    - Refuses to patch unknown AOT builds. A matching string count is not a translation coverage percentage.
 
 ---
