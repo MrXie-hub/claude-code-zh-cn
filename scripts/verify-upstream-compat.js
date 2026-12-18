@@ -504,11 +504,17 @@ function windowsBinary(packageDir) {
   return fs.existsSync(exe) ? exe : path.join(packageDir, "bin", "claude.exe");
 }
 
+// pwsh → Node → powershell.exe 不会像直接启动 5.1 那样移除 PS7 模块路径。
+// 仅清理验签和安装验收的子进程环境，让 5.1 自行初始化系统模块目录。
+function windowsPowerShellEnv(env) {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== "psmodulepath"));
+}
+
 // 只在 Windows 上验官方原件。PE 中的证书字节未变不表示修改后的文件仍有有效签名。
 function verifyAuthenticode(file) {
   const status = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
     "(Get-AuthenticodeSignature -LiteralPath $env:CCZH_VERIFY_EXE -ErrorAction Stop).Status.ToString()"], {
-    env: { ...process.env, CCZH_VERIFY_EXE: file }, encoding: "utf8", timeout: 60000,
+    env: { ...windowsPowerShellEnv(process.env), CCZH_VERIFY_EXE: file }, encoding: "utf8", timeout: 60000,
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
   if (status !== "Valid") fail(`Windows original Authenticode verification failed: ${status}`);
@@ -669,6 +675,7 @@ function runNativeVerification(config, args, version, packageDir, kind) {
       bytecodeLifecycle.uninstall = "ok";
       if (args.verifyInstall) {
         const install = (...files) => JSON.parse(execFile(process.execPath, [path.join(repoRoot, "scripts", "verify-native-install.js"), ...files], {
+          env: isWindows ? windowsPowerShellEnv(process.env) : process.env,
           encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
         }));
         Object.assign(bytecodeLifecycle, install(patchedBinary));
@@ -1178,5 +1185,5 @@ function main() {
 
   process.exitCode = payload.summary.fail > 0 || (args.failOnSkip && payload.summary.skip > 0) ? 1 : 0;
 }
-
-main();
+module.exports = { windowsPowerShellEnv };
+if (require.main === module) main();

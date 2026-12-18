@@ -13,6 +13,15 @@ const fixturesDir = path.join(__dirname, "upstream-compat-fixtures", "packages")
 const translationsFile = path.join(repoRoot, "cli-translations.json");
 const posixOnly = process.platform === "win32" ? "requires a POSIX shell environment" : false;
 
+test("Windows 验签及安装子进程不继承 PowerShell 7 模块路径，父进程和其他变量不变", () => {
+  const { windowsPowerShellEnv } = require(compatScript);
+  const env = Object.freeze({ PSModulePath: "ps7", PSMODULEPATH: "ps7-alt", Path: "C:\\Program Files\\nodejs", CCZH_VERIFY_EXE: "C:\\a b\\claude.exe" });
+  const child = windowsPowerShellEnv(env);
+  assert.deepEqual(child, { Path: env.Path, CCZH_VERIFY_EXE: env.CCZH_VERIFY_EXE });
+  assert.deepEqual(windowsPowerShellEnv(child), child);
+  assert.equal(env.PSModulePath, "ps7");
+});
+
 function withPrependedPath(env, directory) {
   const inheritedPath = env.Path || env.PATH || "";
   const updatedPath = [directory, inheritedPath].filter(Boolean).join(path.delimiter);
