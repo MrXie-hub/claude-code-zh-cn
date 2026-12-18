@@ -95,16 +95,16 @@ function createBunSectionData(source, { encoding = 0, moduleName = "claude", byt
   return sectionData;
 }
 
-test("macOS arm64：辨认三个连续的 AOT 段，拒绝旧源码路径和未知布局", () => {
-  const { extractNativeBun } = require("../bun-binary-io.js");
-  const page = 16384, first = page, start = 2 * page, code = 3 * page, tail = 4 * page;
-  const blob = createBunSectionData("", { moduleName: "/$bunfs/root/cli", encoding: 1 });
-  const file = Buffer.alloc(tail + blob.length - 8);
+function createSplitAotData(first, moduleName, extraBytes = 0) {
+  const page = 16384, start = first + page, code = start + page, tail = code + page;
+  const blob = createBunSectionData("", { moduleName, encoding: 1 });
+  const end = tail + blob.length - 8;
+  const file = Buffer.alloc(end + extraBytes);
   blob.copy(file, tail, 8);
   const base = first + 8, extra = tail - base;
-  const offsets = file.length - bunTrailer.length - 32;
+  const offsets = end - bunTrailer.length - 32;
   const entry = tail + file.readUInt32LE(offsets + 8);
-  file.writeBigUInt64LE(BigInt(file.length - base), first);
+  file.writeBigUInt64LE(BigInt(end - base), first);
   file.writeBigUInt64LE(BigInt(offsets - base), offsets);
   file.writeUInt32LE(entry - base, offsets + 8);
   file.writeUInt32LE(extra, entry);
@@ -114,6 +114,13 @@ test("macOS arm64：辨认三个连续的 AOT 段，拒绝旧源码路径和未�
   for (const [pos, value] of [[32, 2 * page], [40, page], [48, page], [64, page]]) {
     file.writeBigUInt64LE(BigInt(value), start + pos);
   }
+  return { file, start, code, tail, end, entry, offsets };
+}
+
+test("macOS arm64：辨认三个连续的 AOT 段，拒绝旧源码路径和未知布局", () => {
+  const { extractNativeBun } = require("../bun-binary-io.js");
+  const page = 16384, first = page;
+  const { file, start, code, tail, entry, offsets } = createSplitAotData(first, "/$bunfs/root/cli");
   function segment(name, offset, size) {
     return { fileOffset: BigInt(offset), fileSize: BigInt(size), getSection: key =>
       key === name ? { offset: BigInt(offset), size: BigInt(size) } : null };
@@ -139,6 +146,62 @@ test("macOS arm64：辨认三个连续的 AOT 段，拒绝旧源码路径和未�
   }
   segments.__BUN_CODE.fileOffset++;
   assert.throws(() => read(file), /__BUN_CODE/);
+});
+
+test("Windows x64：分段 AOT 只读首节，排除执行段、末节附加数据、对齐填充和证书", () => {
+  const { extractNativeBun } = require("../bun-binary-io.js");
+  const first = 1536, pe = 120;
+  const { file, start, code, tail, end, entry, offsets } = createSplitAotData(first, "B:/~BUN/root/cli", 512);
+  file.write("MZ");
+  file.writeUInt32LE(pe, 60);
+  file.writeUInt32LE(0x4550, pe);
+  file.writeUInt16LE(0x8664, pe + 4);
+  file.writeUInt16LE(4, pe + 6);
+  file.writeUInt16LE(0xf0, pe + 20);
+  file.writeUInt16LE(0x20b, pe + 24);
+  file.writeUInt32LE(4096, pe + 56);
+  file.writeUInt32LE(512, pe + 60);
+  file.write("BUNAOT01", 1024); // .text 中也可能出现同名 magic。
+  file.fill(0xc3, code, tail);
+  file.fill(0xab, end, end + 8);
+  file.fill(0xcc, tail + 512);
+  function section(name, offset, size, characteristics, mapped = size) {
+    return { name, fileOffset: BigInt(offset), size: BigInt(size), characteristics,
+      virtualAddress: BigInt(8192 + offset - first), virtualSize: BigInt(mapped) };
+  }
+  const sections = [
+    { ...section(".text", 1024, 512, 0x60000020), virtualAddress: 4096n },
+    section(".bundata", first, code - first, 0x40000040),
+    section(".buncode", code, tail - code, 0x60000020),
+    section(".bundata", tail, 512, 0x40000040, end + 8 - tail),
+  ];
+  const read = (bytes, parts = sections, allowAot = true) => extractNativeBun({
+    logging: { disable() {} }, parse: () => ({ format: "PE", sections: () => parts }),
+  }, "fixture.exe", { allowAot, file: bytes });
+  assert.throws(() => read(file, sections, false), /不含可提取或重打包/);
+  const { format, aot } = read(file);
+  assert.equal(format, "PE");
+  assert.equal(aot.offset, start);
+  assert.equal(aot.codeEnd, tail);
+  assert.deepEqual(aot.image, file.subarray(start, code));
+  for (const at of [0, 60, pe, pe + 4, pe + 6, pe + 20, pe + 24, pe + 56, pe + 60,
+    first, start, start + 32, start + 40, start + 64, start + 72, tail, entry + 8, entry + 28, offsets, end - 1]) {
+    const bad = Buffer.from(file);
+    bad[at] ^= 1;
+    assert.throws(() => read(bad), /AOT|trailer/, `位置 ${at}`);
+  }
+  for (const [index, change] of [
+    [0, { name: ".bundata" }], [0, { fileOffset: BigInt(first) }], [1, { name: ".bun" }],
+    [1, { characteristics: 0xc0000040 }], [2, { characteristics: 0x40000040 }],
+    [2, { virtualAddress: sections[2].virtualAddress + 4096n }], [2, { fileOffset: BigInt(code - 512) }],
+    [3, { virtualSize: BigInt(end - tail) }], [3, { size: 1024n }], [3, { name: ".rsrc" }],
+  ]) {
+    const bad = sections.slice();
+    bad[index] = { ...bad[index], ...change };
+    assert.throws(() => read(file, bad), /AOT/);
+  }
+  assert.throws(() => read(file, sections.slice(0, 3)), /AOT/);
+  assert.throws(() => read(file.subarray(0, tail + 500)), /AOT/);
 });
 
 function readFakePeClaudeModuleEncoding(binaryPath) {
@@ -403,7 +466,7 @@ test("repack treats codesign signing and verification as hard requirements", () 
 test("helper has a format-dispatched PE extraction and repack path", () => {
   const helper = fs.readFileSync(helperPath, "utf8");
 
-  assert.match(helper, /function extractFromPE\(LIEF, binaryPath\)/);
+  assert.match(helper, /return extractFromPE\(binary, binaryPath, \{ allowAot, file \}\)/);
   assert.equal(require(helperPath).extractNativeBun.length, 2, "原有两个必选参数不变，AOT 选项可省略");
   assert.match(helper, /function repackPE\(LIEF, peBinary, binPath, newBunBuffer, outputPath, sectionHeaderSize, section\)/);
   assert.match(helper, /case "PE":/);

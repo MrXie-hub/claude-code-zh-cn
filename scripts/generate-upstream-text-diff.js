@@ -14,7 +14,7 @@ const binaryIoPath = path.join(repoRoot, "bun-binary-io.js");
 const defaultTranslationsPath = path.join(repoRoot, "cli-translations.json");
 
 function execFile(cmd, args, opts) {
-  if (isWindows) {
+  if (isWindows && cmd === "npm") {
     return execFileSync(cmd, args, { ...opts, shell: true });
   }
   return execFileSync(cmd, args, opts);
@@ -83,7 +83,7 @@ function usage() {
   return [
     "Usage: node scripts/generate-upstream-text-diff.js --to <version> [--from <version>] [--native-macos-arm64|--native-windows-x64] [--json]",
     "",
-    "Compares upstream JS string literals between two Claude Code versions and reports",
+    "Compares upstream JS string literals or Bun AOT constants between two versions and reports",
     "added/removed English text for translation review. When --from is omitted, the",
     "script uses the nearest previous verified version from upstream-compat.config.json.",
   ].join("\n");
@@ -169,7 +169,7 @@ function downloadPackage(packageName, version, packagesDir) {
   }
 
   fs.mkdirSync(versionRoot, { recursive: true });
-  const tarball = execFile("npm", ["pack", `${packageName}@${version}`, "--silent"], {
+  const tarball = execFile("npm", ["pack", `${packageName}@${version}`, "--silent", "--ignore-scripts"], {
     cwd: versionRoot,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -215,11 +215,11 @@ function checkNativePlatform(args) {
   }
 }
 
-function readPackageJs(config, args, version) {
+function readPackageInventory(config, args, version) {
   const packageDir = resolvePackageDir(config, args, version);
   const legacyCli = path.join(packageDir, "cli.js");
   if (fs.existsSync(legacyCli)) {
-    return fs.readFileSync(legacyCli, "utf8");
+    return collectInventory(stringLiterals(fs.readFileSync(legacyCli, "utf8")));
   }
 
   const nativeBinary = args.nativeWindowsX64
@@ -229,13 +229,20 @@ function readPackageJs(config, args, version) {
     : path.join(packageDir, "claude");
   if (fs.existsSync(nativeBinary)) {
     checkNativePlatform(args);
+    const layout = execFile("node", [binaryIoPath, "probe", nativeBinary], { cwd: repoRoot, encoding: "utf8" }).trim();
+    if (layout === "aot") {
+      // 仅供审计，不把常量当作 JS 或允许翻译的显示项，也不启动目标程序。
+      const io = require(binaryIoPath);
+      const { aot } = io.extractNativeBun(io.loadNodeLief(), nativeBinary, { allowAot: true });
+      return collectAotInventory(aot.image);
+    }
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cczh-text-diff-"));
     const extracted = path.join(tmpDir, `${version}.js`);
     execFile("node", [binaryIoPath, "sources", nativeBinary, extracted], {
       cwd: repoRoot,
       stdio: ["ignore", "ignore", "pipe"],
     });
-    return fs.readFileSync(extracted, "utf8");
+    return collectInventory(stringLiterals(fs.readFileSync(extracted, "utf8")));
   }
 
   fail(`Unsupported package shape for text diff: ${version}`);
@@ -376,7 +383,7 @@ function looksLikeEmbeddedCode(text) {
 }
 
 function looksLikeReviewableEnglish(text) {
-  if (text.length < 4 || text.length > 500) return false;
+  if (text.length < 4 || text.length > 500 || /[\x00-\x1f\x7f-\x9f\uFFFD]/.test(text)) return false;
   if (!/[A-Za-z]/.test(text)) return false;
   if (looksLikeBuildMetadata(text)) return false;
   if (looksLikeEmbeddedCode(text)) return false;
@@ -386,8 +393,19 @@ function looksLikeReviewableEnglish(text) {
   return true;
 }
 
-function collectInventory(source) {
-  return [...new Set(stringLiterals(source).filter(looksLikeReviewableEnglish))].sort((a, b) => a.localeCompare(b));
+function collectInventory(literals) {
+  return [...new Set(literals.filter(looksLikeReviewableEnglish))].sort((a, b) => a.localeCompare(b));
+}
+
+function collectAotInventory(image) {
+  const table = require("./patch-aot.js").readTables(image);
+  const literals = [];
+  for (let i = 0; i < table.count; i++) {
+    const record = table.cell(i);
+    if (record.length > 500) continue;
+    literals.push(normalizeText(table.decode(record)));
+  }
+  return collectInventory(literals);
 }
 
 function loadTranslations(translationsPath) {
@@ -416,8 +434,8 @@ function buildPayload(config, args) {
     fail(`Could not infer previous version for ${args.to}; pass --from explicitly`);
   }
 
-  const fromInventory = collectInventory(readPackageJs(config, args, from));
-  const toInventory = collectInventory(readPackageJs(config, args, args.to));
+  const fromInventory = readPackageInventory(config, args, from);
+  const toInventory = readPackageInventory(config, args, args.to);
   const { added, removed } = diffSets(fromInventory, toInventory);
   const translated = loadTranslations(args.translations);
   const coveredByTranslations = added.filter((item) => translated.has(item));
@@ -460,6 +478,8 @@ function renderMarkdown(payload, maxItems) {
   return [
     `# Upstream text diff: ${payload.from} -> ${payload.to}`,
     "",
+    "> Static inventory only. Differences between JS literals and AOT constants include build artifacts, not just UI changes. A dictionary match does not prove translation at runtime.",
+    "",
     `- Added upstream strings: ${payload.counts.added}`,
     `- Removed upstream strings: ${payload.counts.removed}`,
     `- Already covered by translations: ${payload.counts.coveredByTranslations}`,
@@ -494,9 +514,12 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(`generate-upstream-text-diff: ${error.message}`);
-  process.exit(1);
+module.exports = { collectAotInventory };
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`generate-upstream-text-diff: ${error.message}`);
+    process.exit(1);
+  }
 }

@@ -16,7 +16,7 @@
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
 [![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.351-green)](./docs/support-matrix.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
-[![Windows native](https://img.shields.io/badge/windows%20native-2.1.113--2.1.332-green)](./docs/support-matrix.md)
+[![Windows native](https://img.shields.io/badge/windows%20native-2.1.113--2.1.351-green)](./docs/support-matrix.md)
 <!-- readme-support-window:badges:end -->
 [![Version](https://img.shields.io/github/v/release/MrXie-hub/claude-code-zh-cn?label=Version&color=blue)](https://github.com/MrXie-hub/claude-code-zh-cn/releases)
 
@@ -28,9 +28,11 @@
 
 ---
 
-> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md)**：本分支插件 `2.26.0` 已在官方 CLI 副本上验证，汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。未验证 `2.1.333` 至 `2.1.350`。此前的 `2.1.332` 验收记录：[macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md)。
+> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md)**：插件 `2.26.0` 在官方 CLI 副本上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。未验证 `2.1.333` 至 `2.1.350`。此前的 `2.1.332` 验收记录：[macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md)。
 >
-> **安装 `2.1.351` 的汉化**：在含本次适配的检出目录运行 `bash install.sh`。远程脚本安装的是已发布版本，`v2.25.0` 不含这次 AOT 适配。Windows 请按下方说明使用本 fork 的 `install.ps1`。
+> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md)**：插件 `2.27.0` 在 Windows Server 2022 上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。从 `2.1.332` 升级后，PowerShell 启动器可恢复中文；卸载后还原 `2.1.351` 官方原件。中间版本未纳入[支持矩阵](./docs/support-matrix.md)。
+>
+> **安装 `2.1.351` 的汉化**：Windows x64 请从 [v2.27.0](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0) 下载 **Source code (zip)**，解压后按下方说明运行 `install.ps1`。macOS arm64 可使用下方远程脚本，或在同一版源码目录运行 `bash install.sh`。
 
 ## 📢 赞助商
 
@@ -97,7 +99,7 @@ https://github.com/user-attachments/assets/ff572893-f927-402c-9217-f68f04f4c9d5
 curl -fsSL https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest/download/install-remote.sh | bash
 ```
 
-**Windows：让多台设备使用同一版汉化。** 先关闭所有 Claude Code 窗口。在每台设备上，从本 fork 的 [Releases](https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest) 下载同一标签的 **Source code (zip)**，解压，在含 `install.ps1` 的目录打开 PowerShell：
+**Windows：** 先关闭所有 Claude Code 终端窗口。从本 fork 的 [v2.27.0 Release](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0) 下载 **Source code (zip)**，解压后在含 `install.ps1` 的目录打开 PowerShell。Windows 汉化副本的原厂签名不再有效；若设备要求有效的厂商签名，请保留官方原件。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -105,7 +107,7 @@ claude --version
 claude --help
 ```
 
-用 Git 的设备只需克隆一次：`git clone https://github.com/MrXie-hub/claude-code-zh-cn.git`。在干净的克隆目录里运行 `git fetch origin --tags`，再用 `git switch --detach v2.25.0` 选中本次发布，然后运行上面的安装命令。以后把标签换成目标版本即可。插件标签 `v2.25.0` 不是 CLI 版本 `2.1.332`；不要从一台机器复制 `claude.exe` 或 `.zh-cn-backup` 到另一台。
+使用 Git 时，首次运行 `git clone https://github.com/MrXie-hub/claude-code-zh-cn.git`。在干净的克隆目录里运行 `git fetch origin --tags`，再用 `git switch --detach v2.27.0` 选中本版源码。`v2.27.0` 是插件标签，不是 CLI 版本。多台设备请使用同一个插件版本，分别运行安装命令，不要复制 `claude.exe` 或 `.zh-cn-backup`。
 
 ### 选项 B：通过 Claude Code 官方插件市场安装
 
@@ -173,8 +175,8 @@ Claude Code 的 UI 文案随构建形式而异：旧版保留 JavaScript 源码�
 2. **Layer 2 Hook 系统**：在会话启动和通知弹出时无感注入中文能力。
 3. **Layer 3 插件规范**：遵循官方 Plugin 体系，挂载标准能力。
 4. **Layer 4 安全 Patch**：
-   - 按构建选择源码、字节码或 AOT 处理器。macOS arm64 的 AOT 处理器只翻译已核对原件指纹的构建中的显示常量；不改共享原文、标识符表内容和可执行段。
-   - 从原始备份生成候选副本，经签名（macOS）、版本与中文帮助自检后再替换。汉化副本使用本地签名，不再带有厂商签名。
+   - 按构建选择源码、字节码或 AOT 处理器。macOS arm64 和 Windows x64 分别核对 AOT 原件指纹和显示常量编号；不改共享原文、标识符表内容和可执行段。
+   - 从原始备份生成候选副本，经版本与中文帮助自检后再替换。macOS 副本使用本地签名；Windows 副本修改后原厂 Authenticode 签名不再有效。若设备策略要求厂商签名，请保留官方原件。
    - 未知的 AOT 构建保持原样。插件按词表 patch 硬编码文字（2414 条翻译；代表版本 `2.1.112` 实测 1786 处有效 patch），命中数因构建而异，不代表覆盖率。
 
 </details>
@@ -193,10 +195,10 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 | macOS · native binary（arm64） | `2.1.113 - 2.1.351` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
 | Linux · native binary（x64 glibc） | `2.1.220 - 2.1.285` | 需要 `node-lief >=1.3.0`；未收录版本先本机验证，不含 arm64、musl |
 | Windows · npm（PowerShell） | `2.1.92 - 2.1.112` | 用 install.ps1，需 PowerShell 5.1+ |
-| Windows · native .exe（x64） | `2.1.113 - 2.1.332` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
+| Windows · native .exe（x64） | `2.1.113 - 2.1.351` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
 | Linux · 其他官方安装器形态 | 暂无已验证版本 | 仅 Layer 1~3 生效 |
 
-> - **macOS / Windows 版本号不是运行门禁**：可识别的源码和字节码构建会先在本机临时副本上翻译并执行启动自检；通过后才替换。已有词条继续中文，新文案原样保留英文。macOS arm64 的 Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256。
+> - **macOS / Windows 版本号不是运行门禁**：可识别的源码和字节码构建会先在本机临时副本上翻译并执行启动自检；通过后才替换。已有词条继续中文，新文案原样保留英文。macOS arm64 和 Windows x64 的 Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256。
 > - **Linux 本机验证**：Linux x64 glibc 的未收录版本先按程序结构和启动自检验证；不支持 arm64、musl，不代表未来版本全量兼容。
 > - **失败不伤 CLI**：补丁、重打包或启动自检任一步失败，都会保留或恢复原文件；失败只影响中文覆盖，不影响 Claude Code 使用。
 > - **Windows 不热改运行中的 exe**：Claude Code 更新后先保持原版可用；关闭占用窗口后通过已安装的 `claude` 启动器再次启动，自动补丁并自检，无需重装。
@@ -214,9 +216,9 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 | `curl -fsSL https://claude.ai/install.sh \| bash -s 2.1.112` | 官方安装器指定已验证旧版本（需要 `node-lief`） |
 | `curl -fsSL https://claude.ai/install.sh \| sh`（latest） | macOS 新版先本机自检；Linux x64 glibc 新版先本机自检 |
 | `curl -fsSL https://claude.ai/install.sh \| bash -s 2.1.285` | Linux x64 glibc 已验证版本（需要 `node-lief >=1.3.0`）；不含 arm64、musl 或未验证版本 |
-| `powershell -File install.ps1` | Windows：旧 npm cli.js 最完整；native .exe `2.1.113 - 2.1.332` 内已验证版本需 `node-lief`；Claude 更新后关闭所有窗口并重跑 |
+| `powershell -File install.ps1` | Windows：旧 npm cli.js 最完整；native .exe `2.1.113 - 2.1.351` 内已验证版本需 `node-lief`；Claude 更新后关闭所有窗口并重跑 |
 
-> **native binary 说明**：官方安装器和新版 npm 包安装的是原生程序。插件按容器格式翻译：源码构建提取并写回 JS，字节码构建在原字符串占位内写入中文，超长译文保留英文；已核对指纹的 macOS arm64 AOT 构建只重排只读字符串表，不改可执行段。各路径均在启动自检通过后记录成功，macOS 副本使用本地签名。已验证版本见[支持矩阵](./docs/support-matrix.md)，不代表完整中文覆盖。Linux x64 glibc 未收录版本须通过本机验证，需要 `node-lief >=1.3.0`。Windows 更新 Claude Code 后，请关闭所有 Claude Code 窗口，再通过已安装的 `claude` 启动器启动。
+> **native binary 说明**：官方安装器和新版 npm 包安装的是原生程序。插件按容器格式翻译：源码构建提取并写回 JS，字节码构建在原字符串占位内写入中文，超长译文保留英文；已核对指纹的 macOS arm64 和 Windows x64 AOT 构建只重排只读字符串表，不改可执行段。各路径均在启动自检通过后记录成功，macOS 副本使用本地签名。已验证版本见[支持矩阵](./docs/support-matrix.md)，不代表完整中文覆盖。Linux x64 glibc 未收录版本须通过本机验证，需要 `node-lief >=1.3.0`。Windows 更新 Claude Code 后，请关闭所有 Claude Code 窗口，再通过已安装的 `claude` 启动器启动。
 
 安装脚本会自动检测安装方式，无需手动选择。
 <!-- readme-support-window:install-advice:end -->

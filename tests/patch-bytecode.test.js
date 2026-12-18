@@ -34,6 +34,38 @@ test("2.1.289 source fallback refuses unverified binaries without writing", () =
   }), { sourceModules: 0, sourceReplacements: 0 });
 });
 
+test("Windows AOT 提交只接受同一份源文件和备份，不覆盖并发更新或现有备份", t => {
+  const { commitWindowsAot } = require("../scripts/patch-bytecode.js");
+  const { hash } = require("../scripts/native-repair.js");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cczh-win-aot-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const target = path.join(dir, "source"), backup = `${target}.zh-cn-backup`, candidate = path.join(dir, "candidate");
+  fs.writeFileSync(target, "original");
+  fs.writeFileSync(candidate, "candidate");
+  const digest = hash(target);
+  const commit = hasBackup => commitWindowsAot(target, backup, candidate, digest, hasBackup);
+  fs.writeFileSync(target, "same version, different build");
+  assert.throws(() => commit(false), /已更新/);
+  assert.equal(fs.existsSync(backup), false);
+  fs.writeFileSync(target, "original");
+  fs.writeFileSync(backup, "other backup");
+  assert.throws(() => commit(false), { code: "EEXIST" });
+  assert.throws(() => commit(true), /备份指纹/);
+  assert.equal(fs.readFileSync(backup, "utf8"), "other backup");
+  assert.equal(fs.readFileSync(target, "utf8"), "original");
+  fs.unlinkSync(backup);
+  commit(false);
+  assert.equal(fs.readFileSync(target, "utf8"), "candidate");
+  assert.equal(hash(backup), digest);
+  fs.writeFileSync(candidate, "new translation");
+  assert.throws(() => commit(true), /已更新/);
+  assert.equal(fs.readFileSync(target, "utf8"), "candidate");
+  fs.copyFileSync(backup, target);
+  commit(true);
+  assert.equal(fs.readFileSync(target, "utf8"), "new translation");
+  assert.equal(hash(backup), digest);
+});
+
 function entry(text, wide = false) {
   const header = Buffer.alloc(8);
   header.writeUInt32LE((text.length | (wide ? 0 : 0x80000000)) >>> 0);

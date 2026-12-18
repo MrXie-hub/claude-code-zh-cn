@@ -165,8 +165,8 @@ test("README support window sync rewrites badges, support table, and install adv
   assert.match(text, /claude\.ai\/install\.sh \\?\| bash -s 2\.1\.220/);
   assert.match(text, /\*\*失败不伤 CLI\*\*/);
   assert.match(text, /\*\*未识别的构建\*\*/);
-  assert.match(text, /Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256/);
-  assert.match(text, /AOT 构建只重排只读字符串表/);
+  assert.match(text, /macOS arm64 和 Windows x64 的 Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256/);
+  assert.match(text, /macOS arm64 和 Windows x64 AOT 构建只重排只读字符串表/);
   assert.match(text, /纯上游兼容证据可以更新支持矩阵，不要求插件升版/);
   assert.match(text, /docs\/support-matrix\.md/);
   assert.match(text, /\| Windows · native \.exe（x64） \| 暂无已验证版本 \|/);

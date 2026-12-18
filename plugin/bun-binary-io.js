@@ -305,18 +305,56 @@ function extractFromMachO(LIEF, binaryPath) {
   return extractBunDataFromSection(bunSection.content);
 }
 
-function extractFromPE(LIEF, binaryPath) {
-  LIEF.logging.disable();
-  const binary = LIEF.parse(binaryPath);
-
-  for (const section of binary.sections()) {
+function extractFromPE(binary, binaryPath, { allowAot, file }) {
+  const sections = binary.sections();
+  if (sections.some(s => s.name === ".bundata" || s.name === ".buncode")) {
+    if (!allowAot) throw new Error("Bun AOT 不含可提取或重打包的 JS 入口");
+    return extractSplitPE(sections, file || fs.readFileSync(binaryPath));
+  }
+  for (const section of sections) {
     try {
       const parsed = extractBunDataFromSection(section.content);
-      return { ...parsed, section, binary };
+      return { ...parsed, format: "PE", binary, section };
     } catch {}
   }
-
   throw new Error("Bun section not found in PE binary");
+}
+
+// Windows x64：两个 .bundata 同名，必须按节表顺序取得。文件偏移按 512 字节对齐，
+// 不能把 RVA 当作文件偏移，也不能把 PE 尾部的填充和签名算入 Bun 数据。
+function extractSplitPE(sections, file) {
+  const pe = file.length >= 64 ? file.readUInt32LE(60) : 0;
+  if (file.toString("latin1", 0, 2) !== "MZ" || pe < 64 || pe + 24 + 0xf0 > file.length ||
+      file.readUInt32LE(pe) !== 0x4550 || file.readUInt16LE(pe + 4) !== 0x8664 ||
+      file.readUInt16LE(pe + 6) !== sections.length || file.readUInt16LE(pe + 20) !== 0xf0 ||
+      file.readUInt16LE(pe + 24) !== 0x20b || file.readUInt32LE(pe + 56) !== 4096 || file.readUInt32LE(pe + 60) !== 512) {
+    throw new Error("不支持的 Bun AOT PE 头，预期 PE32+ x64");
+  }
+  const index = sections.findIndex(s => s.name === ".bundata" || s.name === ".buncode");
+  if (index < 0 || index + 3 !== sections.length) throw new Error("不支持的 Bun AOT PE 节顺序");
+  function section(i, name, flags) {
+    const s = sections[index + i];
+    const start = Number(s.fileOffset), size = Number(s.size);
+    const rva = Number(s.virtualAddress), mapped = Number(s.virtualSize);
+    if (s.name !== name || s.characteristics !== flags || ![start, size, rva, mapped].every(Number.isSafeInteger) ||
+        start <= 0 || start % 512 || size <= 0 || size % 512 || start + size > file.length || rva <= 0 || rva % 4096 ||
+        mapped <= 0 || mapped > size || size - mapped >= 512 || (i < 2 && mapped !== size)) {
+      throw new Error(`无效的 Bun AOT PE 节 ${name}`);
+    }
+    return { start, end: start + mapped, rva, nextRva: rva + mapped };
+  }
+  const first = section(0, ".bundata", 0x40000040);
+  const code = section(1, ".buncode", 0x60000020);
+  const last = section(2, ".bundata", 0x40000040);
+  if (first.nextRva !== code.rva || code.nextRva !== last.rva ||
+      sections.slice(0, index).some(s => Number(s.fileOffset) + Number(s.size) > first.start ||
+        Number(s.virtualAddress) + Number(s.virtualSize) > first.rva)) {
+    throw new Error("Bun AOT PE 节重叠或不连续");
+  }
+  // 末节的映射范围内还有 8 字节非 Bun 数据。用首节长度头交叉核对真实 trailer 终点。
+  const end = first.start + 8 + Number(file.readBigUInt64LE(first.start));
+  if (end <= last.start || end + 8 !== last.end) throw new Error("Bun AOT PE 数据长度不匹配");
+  return extractSplitAot(file, "PE", first, code, { start: last.start, end }, "B:/~BUN/root/cli");
 }
 
 // 2.1.351 的长度头和 trailer 分属两个同名 section，中间是机器码。
@@ -335,8 +373,14 @@ function extractSplitMachO(binary, file) {
   const first = section("__BUN", "__bun_data");
   const code = section("__BUN_CODE", "__bun_code");
   const last = section("__BUN_DATA", "__bun_data");
+  if (binary.header.cpuType !== 0x0100000c || first.start % page) throw new Error("不支持的 Bun AOT 分段布局");
+  return extractSplitAot(file, "MachO", first, code, last, "/$bunfs/root/cli");
+}
+
+function extractSplitAot(file, format, first, code, last, entryName) {
+  const page = 16384;
   const base = first.start + 8, offset = first.start + page;
-  if (binary.header.cpuType !== 0x0100000c || first.start % page || first.end !== code.start || code.end !== last.start ||
+  if (first.end !== code.start || code.end !== last.start ||
       offset + 592 > code.start || file.readBigUInt64LE(first.start) !== BigInt(last.end - base)) {
     throw new Error("不支持的 Bun AOT 分段布局");
   }
@@ -356,11 +400,11 @@ function extractSplitMachO(binary, file) {
   }
   const entry = parseCompiledModule(bunData, modulesPtr.offset, moduleStructSize);
   if (entry.name.offset + entry.name.length > modulesPtr.offset ||
-      getStringPointerContent(bunData, entry.name).toString() !== "/$bunfs/root/cli" ||
+      getStringPointerContent(bunData, entry.name).toString() !== entryName ||
       entry.contents.length || entry.bytecode.length || base + entry.contents.offset !== offset + size) {
     throw new Error("未识别的 Bun AOT 入口");
   }
-  return { format: "MachO", aot: { image, offset, codeEnd: code.end } };
+  return { format, aot: { image, offset, codeEnd: code.end } };
 }
 
 function extractNativeBun(LIEF, binaryPath, { allowAot = false, file } = {}) {
@@ -380,15 +424,8 @@ function extractNativeBun(LIEF, binaryPath, { allowAot = false, file } = {}) {
       const parsed = extractBunDataFromSection(section.content);
       return { ...parsed, format: "MachO", binary, section, segment: bunSegment };
     }
-    case "PE": {
-      for (const section of binary.sections()) {
-        try {
-          const parsed = extractBunDataFromSection(section.content);
-          return { ...parsed, format: "PE", binary, section };
-        } catch {}
-      }
-      throw new Error("Bun section not found in PE binary");
-    }
+    case "PE":
+      return extractFromPE(binary, binaryPath, { allowAot, file });
     case "ELF": {
       const section = binary.getSection(".bun");
       if (!section) throw new Error(".bun section not found in ELF binary");

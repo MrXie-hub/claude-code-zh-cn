@@ -550,15 +550,15 @@ test("runDoctor does not treat macOS native support as Windows native support", 
   assert.equal(result.layer4Status, "unsupported");
 });
 
-test("AOT 容器必须按当前版本、程序、备份及补丁规则核对回执", t => {
+for (const nativePlatform of ["darwin-arm64", "win32-x64"]) test(`${nativePlatform} AOT 容器必须按当前版本、程序、备份及补丁规则核对回执`, t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cczh-doctor-aot-"));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const pluginRoot = path.join(home, ".claude", "plugins", "claude-code-zh-cn");
-  const targetPath = path.join(home, "claude"), version = "2.1.351";
+  const targetPath = path.join(home, nativePlatform === "win32-x64" ? "claude.exe" : "claude"), version = "2.1.351";
   fs.writeFileSync(targetPath, "fixture");
   fs.writeFileSync(`${targetPath}.zh-cn-backup`, "original");
   createFakeNativeDoctorPlugin(pluginRoot, { targetPath, version, containerLayout: "aot" });
-  const run = () => runDoctor({ repoRoot, homeDir: home, pluginRoot, claudePath: targetPath, nativePlatform: "darwin-arm64", json: true, color: false });
+  const run = () => runDoctor({ repoRoot, homeDir: home, pluginRoot, claudePath: targetPath, nativePlatform, json: true, color: false });
   assert.equal(run().layer4Status, "needed");
   const revision = require("../scripts/native-repair.js").revision(pluginRoot);
   writeJson(`${targetPath}.zh-cn-repair.json`, { version, patchedHash: "fakehash", sourceHash: "fakehash", revision, patched: 12 });

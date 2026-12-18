@@ -188,7 +188,7 @@ function renderSupportSystems(config) {
         ]),
     "| Linux · 其他官方安装器形态 | 暂无已验证版本 | 仅 Layer 1~3 生效 |",
     "",
-    "> - **macOS / Windows 版本号不是运行门禁**：可识别的源码和字节码构建会先在本机临时副本上翻译并执行启动自检；通过后才替换。已有词条继续中文，新文案原样保留英文。macOS arm64 的 Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256。",
+    "> - **macOS / Windows 版本号不是运行门禁**：可识别的源码和字节码构建会先在本机临时副本上翻译并执行启动自检；通过后才替换。已有词条继续中文，新文案原样保留英文。macOS arm64 和 Windows x64 的 Bun AOT 构建还必须匹配已验证的版本与原件 SHA-256。",
     ...(linuxNative && linuxNative.unsupported !== true
       ? [
           `> - **Linux 本机验证**：Linux x64 glibc 的未收录版本先按程序结构和启动自检验证；不支持 arm64、musl，不代表未来版本全量兼容。`,
@@ -238,7 +238,7 @@ function renderInstallAdvice(config) {
     ...(macosNative && macosNative.unsupported !== true
       ? [
           "",
-          `> **native binary 说明**：官方安装器和新版 npm 包安装的是原生程序。插件按容器格式翻译：源码构建提取并写回 JS，字节码构建在原字符串占位内写入中文，超长译文保留英文；已核对指纹的 macOS arm64 AOT 构建只重排只读字符串表，不改可执行段。各路径均在启动自检通过后记录成功，macOS 副本使用本地签名。已验证版本见[支持矩阵](./docs/support-matrix.md)，不代表完整中文覆盖。${linuxNative && linuxNative.unsupported !== true ? `Linux x64 glibc 未收录版本须通过本机验证，需要 \`node-lief >=1.3.0\`。` : ""}Windows 更新 Claude Code 后，请关闭所有 Claude Code 窗口，再通过已安装的 \`claude\` 启动器启动。`,
+          `> **native binary 说明**：官方安装器和新版 npm 包安装的是原生程序。插件按容器格式翻译：源码构建提取并写回 JS，字节码构建在原字符串占位内写入中文，超长译文保留英文；已核对指纹的 macOS arm64 和 Windows x64 AOT 构建只重排只读字符串表，不改可执行段。各路径均在启动自检通过后记录成功，macOS 副本使用本地签名。已验证版本见[支持矩阵](./docs/support-matrix.md)，不代表完整中文覆盖。${linuxNative && linuxNative.unsupported !== true ? `Linux x64 glibc 未收录版本须通过本机验证，需要 \`node-lief >=1.3.0\`。` : ""}Windows 更新 Claude Code 后，请关闭所有 Claude Code 窗口，再通过已安装的 \`claude\` 启动器启动。`,
         ]
       : []),
     "",

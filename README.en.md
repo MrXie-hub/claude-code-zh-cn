@@ -15,7 +15,7 @@ This fork supports only the terminal `claude` command. It does not modify, local
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
 [![macOS arm64 2.1.351](https://img.shields.io/badge/macos%20arm64-2.1.351%20partial-green)](./docs/macos-2.1.351-local-validation.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
-[![Windows x64 2.1.332](https://img.shields.io/badge/windows%20x64-2.1.332%20partial-green)](./docs/windows-2.1.332-local-validation.md)
+[![Windows x64 2.1.351](https://img.shields.io/badge/windows%20x64-2.1.351%20partial-green)](./docs/windows-2.1.351-local-validation.md)
 [![Version](https://img.shields.io/github/v/release/MrXie-hub/claude-code-zh-cn?label=Version&color=blue)](https://github.com/MrXie-hub/claude-code-zh-cn/releases)
 
 **macOS · Linux · WSL · Windows**
@@ -26,9 +26,11 @@ This fork supports only the terminal `claude` command. It does not modify, local
 
 ---
 
-> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md):** Plugin `2.26.0` on this branch translates 1,013 display strings in the official CLI build. All 11 help commands exited successfully. Coverage is partial. Versions `2.1.333` through `2.1.350` were not verified. Earlier `2.1.332` results: [macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md).
+> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md):** The published plugin `2.26.0` translates 1,013 display strings in the official CLI build. All 11 help commands exited successfully. Coverage is partial. Versions `2.1.333` through `2.1.350` were not verified. Earlier `2.1.332` results: [macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md).
 >
-> **Installing the `2.1.351` translations:** Run `bash install.sh` from a checkout containing this change. The remote installer follows published releases; `v2.25.0` does not include the AOT handler. On Windows, use this fork’s `install.ps1` as described below.
+> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md):** Plugin `2.27.0` translated 1,013 display strings on Windows Server 2022. All 11 help commands exited successfully. Coverage is partial. The PowerShell launcher restored Chinese after upgrading from `2.1.332`, and uninstalling restored the original `2.1.351` executable. The [support matrix](./docs/support-matrix.md) excludes the intervening versions.
+>
+> **Installing the `2.1.351` translations:** On Windows x64, download **Source code (zip)** from [v2.27.0](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0), extract it and run `install.ps1` as described below. On macOS arm64, use the remote installer or run `bash install.sh` from the same source tree.
 
 ## 📢 Sponsor
 
@@ -94,7 +96,7 @@ The macOS arm64 Claude Code `2.1.296` display modules use `using` declarations. 
 curl -fsSL https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest/download/install-remote.sh | bash
 ```
 
-**Windows — use the same release on each device.** Close all Claude Code windows. Download **Source code (zip)** for the same tag from [this fork's Releases](https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest), extract it, and open PowerShell in the directory containing `install.ps1`:
+**Windows:** Close all Claude Code terminal windows. Download **Source code (zip)** from [this fork’s v2.27.0 release](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0). Extract it and open PowerShell in the directory containing `install.ps1`. The modified executable no longer has a valid vendor signature. If your device requires one, keep the official executable.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -102,7 +104,7 @@ claude --version
 claude --help
 ```
 
-With Git, clone `https://github.com/MrXie-hub/claude-code-zh-cn.git` once. In a clean checkout, run `git fetch origin --tags` and `git switch --detach v2.25.0`, then run the installer above. For the next update, choose its tag instead. `v2.25.0` is the plugin release, not the CLI version (`2.1.332`). Do not copy a patched executable or its backup between devices.
+With Git, clone `https://github.com/MrXie-hub/claude-code-zh-cn.git` once. In a clean checkout, run `git fetch origin --tags` and `git switch --detach v2.27.0`. `v2.27.0` is the plugin tag, not the CLI version. Use the same revision on each device and run the installer locally. Do not copy a patched executable or its backup between devices.
 
 ### Option B: Via Official Claude Code Plugin Marketplace
 
@@ -158,8 +160,8 @@ The plugin separates user preferences from version-specific UI translations:
 2. **Layer 2: Hook System**: Intercepts notifications and session initialization.
 3. **Layer 3: Official Plugin System**: Delivers Chinese output styles natively.
 4. **Layer 4: Build-specific UI patching**:
-   - Selects a source, bytecode or AOT handler. The macOS arm64 AOT handler checks the original build hash and redirects matched display constants without overwriting shared text, identifier data or executable code.
-   - Creates a candidate from the original and checks the CLI version and Chinese help before replacement. On macOS the modified copy is signed locally, not by the vendor.
+   - Selects a source, bytecode or AOT handler. macOS arm64 and Windows x64 use separate AOT build hashes and display constant IDs. Shared text, identifier data and executable code stay unchanged.
+   - Creates a candidate from the original and checks the CLI version and Chinese help before replacement. On macOS the modified copy is signed locally. On Windows, the vendor’s Authenticode signature is no longer valid on the modified copy. Keep the official executable if your device requires a valid vendor signature.
    - Refuses to patch unknown AOT builds. A matching string count is not a translation coverage percentage.
 
 ---

@@ -709,6 +709,24 @@ function patchMacDisplayModules(bunData, bunOffsets, moduleStructSize, translati
   return { sourceModules: plans.length, sourceReplacements: plans.reduce((sum, plan) => sum + plan.changed, 0) };
 }
 
+// PE 的 Authenticode 签名不能复用于中文副本。保留匹配的原件；如果检测到
+// 同版本重装或并发更新，不得从旧备份覆盖另一个构建。重试时重新核对文件。
+function commitWindowsAot(binaryPath, backupPath, candidate, sourceHash, sameVersionBackup) {
+  const { hash } = require("./native-repair.js");
+  const verifySource = () => {
+    if (hash(binaryPath) !== sourceHash) throw new Error("Windows AOT 程序在验证期间已更新，未替换文件");
+  };
+  if (!sameVersionBackup) io.withWindowsFileRetry(() => {
+    verifySource();
+    fs.copyFileSync(binaryPath, backupPath, fs.constants.COPYFILE_EXCL);
+  });
+  io.withWindowsFileRetry(() => {
+    if (hash(backupPath) !== sourceHash) throw new Error("Windows AOT 备份指纹不符，未替换文件");
+    verifySource();
+    fs.renameSync(candidate, binaryPath);
+  });
+}
+
 function patchBinary(binaryPath, translations, { dryRun = false, mainTableOnly = false } = {}) {
   binaryPath = fs.realpathSync(binaryPath);
   const version = io.readExecutableVersion(binaryPath);
@@ -741,10 +759,21 @@ function patchBinary(binaryPath, translations, { dryRun = false, mainTableOnly =
   }
   if (dryRun) return { ...summary, ...sourceSummary, version, mode: "dry-run" };
   if (!summary.patched) throw new Error("没有命中可翻译的字节码条目，未改动文件");
-  if (sameVersionBackup && fs.readFileSync(binaryPath).subarray(payloadOffset, payloadOffset + payload.length).equals(payload)) {
+  const windowsAot = aot && format === "PE";
+  if (sameVersionBackup && !windowsAot && fs.readFileSync(binaryPath).subarray(payloadOffset, payloadOffset + payload.length).equals(payload)) {
     return { ...summary, ...sourceSummary, version, backup: backupPath, changed: false };
   }
   payload.copy(original, payloadOffset);
+  if (windowsAot && sameVersionBackup) {
+    const { hash } = require("./native-repair.js");
+    // 同版本重装也可能是另一构建。不能凭备份的指纹覆盖陌生 EXE，
+    // 也不能仅比较只读表就把执行段不同的程序当成已汉化。
+    const current = hash(binaryPath);
+    if (current === crypto.createHash("sha256").update(original).digest("hex")) {
+      return { ...summary, ...sourceSummary, version, backup: backupPath, changed: false };
+    }
+    if (current !== sourceHash) throw new Error("Windows AOT 当前程序与原件、候选副本均不匹配，未改动文件");
+  }
 
   const tempDir = fs.mkdtempSync(path.join(path.dirname(binaryPath), ".zh-cn-bytecode-"));
   const candidate = path.join(tempDir, format === "PE" ? "claude.exe" : "claude");
@@ -763,8 +792,12 @@ function patchBinary(binaryPath, translations, { dryRun = false, mainTableOnly =
       throw new Error("Bun AOT 主帮助缺少必要参数或协议标识，未改动原文件");
     }
     if (!/[\u3400-\u9fff]/u.test(help)) throw new Error("汉化副本帮助界面未出现中文，未改动原文件");
-    if (!sameVersionBackup) io.withWindowsFileRetry(() => fs.copyFileSync(binaryPath, backupPath));
-    io.withWindowsFileRetry(() => fs.renameSync(candidate, binaryPath));
+    if (windowsAot) {
+      commitWindowsAot(binaryPath, backupPath, candidate, sourceHash, sameVersionBackup);
+    } else {
+      if (!sameVersionBackup) io.withWindowsFileRetry(() => fs.copyFileSync(binaryPath, backupPath));
+      io.withWindowsFileRetry(() => fs.renameSync(candidate, binaryPath));
+    }
     return { ...summary, ...sourceSummary, version, backup: backupPath, changed: true };
   } finally {
     io.withWindowsFileRetry(() => fs.rmSync(tempDir, { recursive: true, force: true }));
@@ -830,7 +863,7 @@ function main() {
   process.stdout.write(flags.includes("--json") ? JSON.stringify(result) + "\n" : String(result.patched) + "\n");
 }
 
-module.exports = { patchStringPool, patchBinary, restoreBinary, POOL_TRANSLATIONS, rewriteWin289DisplaySource, patchWin289DisplayModules, rewriteMacDisplaySource, patchMacDisplayModules, MAC_DISPLAY_BUILDS };
+module.exports = { translationTable, patchStringPool, patchBinary, commitWindowsAot, restoreBinary, POOL_TRANSLATIONS, rewriteWin289DisplaySource, patchWin289DisplayModules, rewriteMacDisplaySource, patchMacDisplayModules, MAC_DISPLAY_BUILDS };
 if (require.main === module) {
   try { main(); } catch (error) {
     process.stderr.write(`bytecode patch: ${error.message}\n`);

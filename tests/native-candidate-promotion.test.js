@@ -141,6 +141,47 @@ test("AOT 候选必须提供常量回读和代码段不变的证据，不能用�
   assert.match(run().stderr, /AOT patch evidence/);
 });
 
+test("Windows AOT：只接受本构建的原件、完整回读、安装和从旧字节码升级的真实运行证据", () => {
+  const version = "2.1.351";
+  const candidate = windowsCandidateResult({ version, kind: "native", patchCount: 1013, runtimeStatus: "pass" });
+  candidate.baseline = [version];
+  const result = candidate.results[0];
+  const native = result.nativeVerification;
+  const file = tmpFile("win-aot.json");
+  const run = (platform = "windows") => {
+    writeJson(file, candidate);
+    return runPromote(["--candidate", file, "--platform", platform, "--config", sourceConfig]);
+  };
+  native.versionOutput = `${version} (Claude Code)`;
+  assert.match(run().stderr, /requires AOT verification/);
+  const proof = { version, patched: 1013, checkedConstants: 202226, aotFormat: 6,
+    sourceHash: "75202132ee12f652d018d711092243bbfce75c36b450b3d705ade897f6196f5a" };
+  const lifecycle = { noMatch: "ok", repeat: "ok", uninstall: "ok", codeUnchanged: "ok", install: "ok",
+    doctor: "ok", reinstall: "ok", prelaunchReinstall: "ok", originalAuthenticode: "ok", outsideImageUnchanged: "ok",
+    upgradeFrom: "2.1.332", upgrade: "ok" };
+  Object.assign(native, { container: "aot", extract: "not-applicable", repack: "not-applicable", aotPatch: "ok",
+    codeSignature: "not-required", aotTranslations: proof, aotLifecycle: lifecycle });
+  result.displayAudit.commands = readJson(sourceConfig).checks.displayAudit.commands.map(({ id, args }) => ({ id, args, status: 0, audit: "pass" }));
+  const ok = run();
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.notEqual(run("macos").status, 0);
+  assert.notEqual(run("linux").status, 0);
+  for (const [target, key, bad] of [
+    [result, "runtimeStatus", undefined], [result.displayAudit.commands[0], "status", 1],
+    [result.displayAudit.commands[1], "audit", "skip"], [result.displayAudit, "commands", []],
+    [native, "platform", "darwin-arm64"], [native, "codeSignature", "ok"], [native, "packageName", undefined],
+    [proof, "sourceHash", "0f19a841eeb28706d4264421655fdf2a456d256ec2f3a154ee7f0bce0171634c"],
+    [native, "repack", "ok"], [native, "extract", "ok"], [proof, "version", "2.1.332"],
+    [proof, "checkedConstants", 205507], [proof, "patched", 1012], [lifecycle, "upgrade", "unrecognized-original-preserved"],
+    ...Object.keys(lifecycle).map(key => [lifecycle, key, undefined]),
+  ]) {
+    const original = target[key];
+    target[key] = bad;
+    assert.match(run().stderr, /AOT|platform boundary/, key);
+    target[key] = original;
+  }
+});
+
 test("promote-native-candidate advances macOS native source-of-truth from a passing candidate", () => {
   const configPath = copyConfig();
   const candidatePath = tmpFile("candidate.json");

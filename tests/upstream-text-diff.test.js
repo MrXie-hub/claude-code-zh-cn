@@ -98,6 +98,8 @@ test("upstream text diff filters build metadata and embedded code fragments", ()
   fs.writeFileSync(path.join(toPackage, "cli.js"), [
     "const version='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';",
     "const packed='),lR({ISSUES_EXPLAINER:\"report the issue\",BUILD_TIME:\"2026-05-09T04:04:51Z\",GIT_SHA:\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}.VERSION,c)){y(';",
+    "const binary='unreadable\u0001 binary fragment';",
+    "const invalid='broken UTF-8 \uFFFD fragment';",
     "const visible='Review this new friendly prompt';",
   ].join("\n"));
 

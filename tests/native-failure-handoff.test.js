@@ -143,7 +143,7 @@ test("prepare-native-failure-handoff writes Windows takeover commands", () => {
   const report = fs.readFileSync(outputPath, "utf8");
   assert.match(report, /^# Windows native latest candidate failure: 2\.1\.143/m);
   assert.match(report, /Native: `win32-x64` \/ `ok` \/ `ok` \/ `unknown`/);
-  assert.match(report, /node scripts\/verify-upstream-compat\.js --baseline 2\.1\.143 --skip-latest --native-windows-x64 --json/);
+  assert.match(report, /node scripts\/verify-upstream-compat\.js --baseline 2\.1\.143 --skip-latest --native-windows-x64 --json --verify-install --fail-on-skip/);
   assert.match(report, /node scripts\/generate-upstream-text-diff\.js --to 2\.1\.143 --native-windows-x64/);
   assert.match(report, /node scripts\/promote-native-candidate\.js --candidate <candidate-json> --platform windows/);
 });

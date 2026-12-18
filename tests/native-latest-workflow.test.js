@@ -31,7 +31,8 @@ test("native latest candidate workflow has a push validation job instead of empt
 test("native latest candidate workflow runs on macOS arm64 with native dependencies", () => {
   const workflow = readWorkflow();
 
-  assert.match(workflow, /if:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\s*\}\}/);
+  const macJob = workflow.slice(workflow.indexOf("\n  verify:"), workflow.indexOf("\n  verify-windows:"));
+  assert.match(macJob, /if:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| \(github\.event_name == 'workflow_dispatch' && !inputs\.windows_only\)\s*\}\}/);
   assert.match(workflow, /runs-on:\s*macos-15\b/);
   assert.match(workflow, /macOS 15 arm64/);
   assert.match(workflow, /actions\/setup-node@v\d+/);
@@ -46,14 +47,25 @@ test("native latest candidate workflow also verifies Windows native candidates",
   assert.match(workflow, /^\s*verify-windows:/m);
   assert.match(workflow, /name:\s*Verify Windows native candidate/);
   assert.match(workflow, /runs-on:\s*windows-2022\b/);
+  assert.match(windowsJob, /if:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\s*\}\}/);
   assert.match(windowsJob, /permissions:\s*\n\s+contents:\s*read/);
   assert.match(windowsJob, /persist-credentials:\s*false/);
   assert.doesNotMatch(windowsJob, /issues:\s*write|contents:\s*write|pull-requests:\s*write/);
   assert.match(windowsJob, /shell:\s*pwsh/);
   assert.doesNotMatch(windowsJob, /shell:\s*powershell/);
-  assert.match(workflow, /node\s+scripts\/verify-upstream-compat\.js\s+--baseline\s+"\$Version"\s+--skip-latest\s+--native-windows-x64\s+--json/);
+  assert.match(windowsJob, /node\s+scripts\/verify-upstream-compat\.js\s+--baseline\s+"\$Version"\s+--skip-latest\s+--native-windows-x64\s+--json\s+--verify-install\s+--fail-on-skip/);
+  assert.doesNotMatch(windowsJob, /bytecodeTranslations\.backup/);
   assert.match(workflow, /\$Status = \$LASTEXITCODE/);
   assert.match(workflow, /windows-native-latest-candidate-\$\{\{\s*steps\.version\.outputs\.version\s*\}\}/);
+});
+
+test("手动单验 Windows 时不运行其他原生平台，也不能创建支持 PR", () => {
+  const workflow = readWorkflow();
+  const job = name => workflow.split(`\n  ${name}:`)[1].split(/\n  [\w-]+:/)[0];
+  assert.match(workflow, /windows_only:[^]*?type: boolean\s+default: false/);
+  for (const name of ["verify", "verify-linux"]) assert.match(job(name), /'workflow_dispatch' && !inputs\.windows_only/);
+  assert.doesNotMatch(job("verify-windows"), /!inputs\.windows_only/);
+  assert.match(job("propose-update"), /!inputs\.windows_only/);
 });
 
 test("native latest candidate verification waits for workflow validation", () => {
