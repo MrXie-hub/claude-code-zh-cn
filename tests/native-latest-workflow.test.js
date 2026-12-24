@@ -47,7 +47,7 @@ test("native latest candidate workflow also verifies Windows native candidates",
   assert.match(workflow, /^\s*verify-windows:/m);
   assert.match(workflow, /name:\s*Verify Windows native candidate/);
   assert.match(workflow, /runs-on:\s*windows-2022\b/);
-  assert.match(windowsJob, /if:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\s*\}\}/);
+  assert.match(windowsJob, /if:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| \(github\.event_name == 'workflow_dispatch' && !inputs\.macos_only\)\s*\}\}/);
   assert.match(windowsJob, /permissions:\s*\n\s+contents:\s*read/);
   assert.match(windowsJob, /persist-credentials:\s*false/);
   assert.doesNotMatch(windowsJob, /issues:\s*write|contents:\s*write|pull-requests:\s*write/);
