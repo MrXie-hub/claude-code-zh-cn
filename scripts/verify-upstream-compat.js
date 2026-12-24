@@ -520,6 +520,14 @@ function verifyAuthenticode(file) {
   if (status !== "Valid") fail(`Windows original Authenticode verification failed: ${status}`);
 }
 
+function verifyAotOriginal(file, format) {
+  if (format === "PE") return verifyAuthenticode(file);
+  // 校验官方 Developer ID；汉化副本的本地签名在启动测试前另验。
+  execFileSync("codesign", ["--verify", "--strict", "-R=anchor apple generic and identifier \"com.anthropic.claude-code\" and certificate leaf[subject.OU] = \"Q6L2SF6YDW\"", file], {
+    timeout: 60000, stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
 function runNativeVerification(config, args, version, packageDir, kind) {
   if (!args.nativeMacosArm64 && !args.nativeLinuxX64 && !args.nativeWindowsX64) {
     return nativeSkipResult(version, kind, "native verification not enabled");
@@ -577,11 +585,10 @@ function runNativeVerification(config, args, version, packageDir, kind) {
     const container = execFile("node", [binaryIoPath, "probe", binaryPath], {
       cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
     }).trim();
-    const windowsAot = args.nativeWindowsX64 && container === "aot";
-    const windowsBuild = args.nativeWindowsX64 && require("./patch-aot.js").findAotBuild("PE", version);
-    if (windowsBuild && !windowsAot) {
-      fail(`Windows ${version} requires a split PE AOT container`);
-    }
+    const aotFormat = args.nativeWindowsX64 ? "PE" : args.nativeMacosArm64 ? "MachO" : null;
+    const { findAotBuild } = require("./patch-aot.js");
+    const build = aotFormat && findAotBuild(aotFormat, version);
+    if (build && container !== "aot") fail(`${expectedPlatform} ${version} requires a split AOT container`);
     fs.copyFileSync(binaryPath, patchedBinary);
     fs.chmodSync(patchedBinary, 0o755);
     let patchCount, bytecodePatch, bytecodeLifecycle;
@@ -589,9 +596,11 @@ function runNativeVerification(config, args, version, packageDir, kind) {
     if (container === "bytecode" || container === "aot") {
       const engine = path.join(repoRoot, "scripts", "patch-bytecode.js");
       const originalHash = hash(patchedBinary);
-      if (windowsAot) {
-        if (!isWindows || process.arch !== "x64" || windowsBuild?.sha256 !== originalHash) fail("Windows AOT original build mismatch");
-        verifyAuthenticode(patchedBinary);
+      if (container === "aot") {
+        if (!build || `${process.platform}-${process.arch}` !== expectedPlatform || build.sha256 !== originalHash) {
+          fail(`${expectedPlatform} AOT original build mismatch`);
+        }
+        verifyAotOriginal(patchedBinary, aotFormat);
       }
       const emptyTranslations = path.join(tmpDir, "empty-translations.json");
       fs.writeFileSync(emptyTranslations, "[]");
@@ -615,12 +624,14 @@ function runNativeVerification(config, args, version, packageDir, kind) {
         const after = fs.readFileSync(patchedBinary);
         if (!after.subarray(start, aot.codeEnd).equals(before.subarray(start, aot.codeEnd))) fail("Bun AOT code segment changed");
         bytecodeLifecycle.codeUnchanged = "ok";
-        if (windowsAot) {
+        bytecodePatch.sourceHash = originalHash;
+        if (aotFormat === "PE") {
           if (!after.subarray(0, aot.offset).equals(before.subarray(0, aot.offset)) ||
               !after.subarray(start).equals(before.subarray(start))) fail("PE bytes outside the read-only AOT image changed");
           bytecodeLifecycle.outsideImageUnchanged = "ok";
           bytecodeLifecycle.originalAuthenticode = "ok";
-          bytecodePatch.sourceHash = originalHash;
+        } else {
+          bytecodeLifecycle.originalDeveloperId = "ok";
         }
       }
     } else if (container === "source-js") {
@@ -679,14 +690,19 @@ function runNativeVerification(config, args, version, packageDir, kind) {
           encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
         }));
         Object.assign(bytecodeLifecycle, install(patchedBinary));
-        if (windowsAot) {
-          // 另跑一次旧字节码 → AOT；不能用同版覆盖或保留英文原件代替跨版升级。
-          const upgradeFrom = "2.1.332";
-          const old = windowsBinary(resolvePackageDir(config, args, upgradeFrom));
-          if (hash(old) !== "e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320") fail("Windows upgrade source mismatch");
-          verifyAuthenticode(old);
+        if (build?.upgradeFrom) {
+          // 2.1.358 两个平台均从 2.1.351 升级；保留 Windows 2.1.351 的旧字节码升级测试。
+          const { upgradeFrom } = build;
+          const previousHash = aotFormat === "PE" && upgradeFrom === "2.1.332"
+            ? "e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320"
+            : findAotBuild(aotFormat, upgradeFrom)?.sha256;
+          if (!previousHash || upgradeFrom === version) fail("AOT upgrade source not configured");
+          const previous = resolvePackageDir(config, args, upgradeFrom);
+          const old = aotFormat === "PE" ? windowsBinary(previous) : path.join(previous, "claude");
+          if (hash(old) !== previousHash) fail("AOT upgrade source mismatch");
+          verifyAotOriginal(old, aotFormat);
           const upgrade = install(old, patchedBinary);
-          if (upgrade.upgrade !== "ok" || upgrade.uninstall !== "ok") fail("Windows AOT upgrade failed");
+          if (upgrade.upgrade !== "ok" || upgrade.uninstall !== "ok") fail("AOT upgrade failed");
           Object.assign(bytecodeLifecycle, { upgradeFrom, upgrade: upgrade.upgrade });
         }
       }

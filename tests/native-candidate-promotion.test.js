@@ -182,6 +182,42 @@ test("Windows AOT：只接受本构建的原件、完整回读、安装和从旧
   }
 });
 
+for (const platform of ["macos", "windows"]) test(`${platform} 2.1.358：必须有本平台原件验签、全部帮助和从 351 升级的证据`, () => {
+  const windows = platform === "windows", version = "2.1.358";
+  const candidate = (windows ? windowsCandidateResult : candidateResult)({ version, kind: "native", patchCount: 1123, runtimeStatus: "pass" });
+  candidate.baseline = [version];
+  const result = candidate.results[0], native = result.nativeVerification;
+  const file = tmpFile("358.json");
+  const run = () => {
+    writeJson(file, candidate);
+    return runPromote(["--candidate", file, "--platform", platform, "--config", sourceConfig]);
+  };
+  native.versionOutput = `${version} (Claude Code)`;
+  assert.match(run().stderr, /requires AOT verification/);
+  const proof = { version, patched: 1123, checkedConstants: windows ? 208023 : 211263, aotFormat: 6,
+    sourceHash: windows ? "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454"
+      : "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89" };
+  const lifecycle = { noMatch: "ok", repeat: "ok", uninstall: "ok", codeUnchanged: "ok", install: "ok",
+    doctor: "ok", reinstall: "ok", prelaunchReinstall: "ok", upgradeFrom: "2.1.351", upgrade: "ok",
+    ...(windows ? { originalAuthenticode: "ok", outsideImageUnchanged: "ok" } : { originalDeveloperId: "ok" }) };
+  Object.assign(native, { container: "aot", extract: "not-applicable", repack: "not-applicable", aotPatch: "ok",
+    codeSignature: windows ? "not-required" : "ok", aotTranslations: proof, aotLifecycle: lifecycle });
+  result.displayAudit.commands = readJson(sourceConfig).checks.displayAudit.commands.map(({ id, args }) => ({ id, args, status: 0, audit: "pass" }));
+  const ok = run();
+  assert.equal(ok.status, 0, ok.stderr);
+  for (const [target, key, bad] of [
+    [lifecycle, "upgradeFrom", "2.1.332"], [lifecycle, "upgrade", "unrecognized-original-preserved"],
+    [lifecycle, windows ? "originalAuthenticode" : "originalDeveloperId", undefined],
+    [proof, "checkedConstants", windows ? 211263 : 208023], [proof, "patched", 1013], [proof, "sourceHash", "unknown"],
+    [result.displayAudit.commands[0], "status", 1], [result.displayAudit, "commands", []],
+  ]) {
+    const original = target[key];
+    target[key] = bad;
+    assert.match(run().stderr, /AOT/, key);
+    target[key] = original;
+  }
+});
+
 test("promote-native-candidate advances macOS native source-of-truth from a passing candidate", () => {
   const configPath = copyConfig();
   const candidatePath = tmpFile("candidate.json");

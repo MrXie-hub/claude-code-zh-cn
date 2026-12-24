@@ -146,29 +146,81 @@ test("AOT：PE 和 Mach-O 必须分别匹配格式、版本、原件指纹、常
   assert.deepEqual(image, fixture());
 });
 
-// 可在非 Windows 主机上复核真实原件；不运行、不落盘，不生成可推广的运行报告。
-test("Windows 2.1.351 官方样本：静态重建、全量回读、英文参数和非显示项不变", {
-  skip: process.env.CCZH_WINDOWS_AOT_EXE ? false : "通过 CCZH_WINDOWS_AOT_EXE 指定官方 Windows x64 2.1.351 原件",
+const samples = [
+  {
+    label: "Windows 2.1.351", env: "CCZH_WINDOWS_AOT_EXE", version: "2.1.351", format: "PE",
+    sha256: "75202132ee12f652d018d711092243bbfce75c36b450b3d705ade897f6196f5a",
+    layout: [92108800, 149256192, 310704128], count: 202226, placed: 126343,
+    prompt: 7200, titles: [178771, 178772, 185398],
+  },
+  {
+    label: "macOS 2.1.351", env: "CCZH_MACOS_AOT_351", version: "2.1.351", format: "MachO",
+    sha256: "0f19a841eeb28706d4264421655fdf2a456d256ec2f3a154ee7f0bce0171634c",
+    layout: [65716224, 122486784, 314490880], count: 205507, placed: 128011,
+    prompt: 8763, titles: [182088, 182089, 188697],
+  },
+  {
+    label: "macOS 2.1.358", env: "CCZH_MACOS_AOT_358", version: "2.1.358", format: "MachO",
+    sha256: "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89",
+    layout: [65355776, 124862464, 324632576], count: 211263, placed: 131909,
+    prompt: 9127, titles: [188044, 188045, 194208],
+    display: [8953, 9239, 96717, 96723, 104314, 108597, 125028, 125101, 125117, 152027, 183976, 191153, 194896],
+    protected: [1146, 10530, 16801, 16802, 17643, 18285, 27673, 33061, 44377, 107392, 180207, 182104],
+  },
+  {
+    label: "Windows 2.1.358", env: "CCZH_WINDOWS_AOT_358", version: "2.1.358", format: "PE",
+    sha256: "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
+    layout: [91992064, 151908352, 320057344], count: 208023, placed: 130253,
+    prompt: 7455, titles: [184757, 184758, 190933],
+    display: [7281, 7567, 95220, 95226, 102817, 107119, 123391, 123464, 123480, 148445, 180658, 187870, 191544],
+    protected: [1093, 8832, 13865, 14202, 14680, 24029, 25340, 25825, 36842, 175299, 177256],
+  },
+];
+
+test("AOT：两个版本各自锁定平台、原件、显示编号与标题，拒绝交叉套用", () => {
+  const { findAotBuild } = require("../scripts/patch-aot.js");
+  for (const sample of samples) {
+    const { format, version, sha256, count, placed } = sample;
+    const build = findAotBuild(format, version);
+    assert.deepEqual([build.sha256, build.count, build.placed], [sha256, count, placed]);
+    assert.deepEqual([...build.titles.keys()], sample.titles);
+    assert.ok(build.displayIds.every((i, n, ids) => Number.isInteger(i) && i >= 0 && i < count && (!n || i > ids[n - 1])));
+    assert.equal(build.displayIds.length, version === "2.1.351" ? 1013 : 1123);
+    for (const i of [...sample.titles, ...sample.display || []]) assert.ok(build.displayIds.includes(i), `${sample.label}: ${i}`);
+    for (const i of sample.protected || []) assert.ok(!build.displayIds.includes(i), `${sample.label}: ${i}`);
+    for (const other of samples) if (other !== sample) {
+      assert.throws(() => patchAot(fixture(), new Map(), { format, version, sourceHash: other.sha256 }), /指纹/);
+    }
+  }
+  for (const format of ["MachO", "PE"]) {
+    for (let i = 352; i <= 357; i++) assert.equal(findAotBuild(format, `2.1.${i}`), undefined);
+  }
+});
+
+// 只读原件，在内存中重建，不执行程序，也不能作为运行验收报告。
+for (const sample of samples) test(`${sample.label} 官方样本：静态重建、全量回读、英文参数和非显示项不变`, {
+  skip: process.env[sample.env] ? false : `通过 ${sample.env} 指定 ${sample.label} 原件`,
 }, () => {
   const fs = require("node:fs"), crypto = require("node:crypto");
   const io = require("../bun-binary-io.js");
   const { translationTable } = require("../scripts/patch-bytecode.js");
   const sha = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
-  const exe = process.env.CCZH_WINDOWS_AOT_EXE, file = fs.readFileSync(exe);
+  const exe = process.env[sample.env], file = fs.readFileSync(exe);
   const sourceHash = sha(file);
-  assert.equal(sourceHash, "75202132ee12f652d018d711092243bbfce75c36b450b3d705ade897f6196f5a");
+  assert.equal(sourceHash, sample.sha256);
   const { format, aot } = io.extractNativeBun(io.loadNodeLief(), exe, { allowAot: true, file });
-  assert.equal(format, "PE");
-  assert.deepEqual([aot.offset, aot.offset + aot.image.length, aot.codeEnd], [92108800, 149256192, 310704128]);
-  const context = { format, version: "2.1.351", sourceHash };
+  assert.equal(format, sample.format);
+  assert.deepEqual([aot.offset, aot.offset + aot.image.length, aot.codeEnd], sample.layout);
+  const context = { format, version: sample.version, sourceHash };
   const patch = table => patchAot(aot.image, table, context);
   const empty = patch(translationTable([], { mainTableOnly: true, preferFull: true }));
   assert.equal(empty.summary.patched, 0);
   assert.equal(empty.data, aot.image);
   const table = translationTable(require("../cli-translations.json"), { preferFull: true });
   const { data, summary } = patch(table);
-  assert.equal(summary.patched, 1013);
-  assert.equal(summary.checkedConstants, 202226);
+  const is358 = sample.version === "2.1.358";
+  assert.equal(summary.patched, is358 ? 1123 : 1013);
+  assert.equal(summary.checkedConstants, sample.count);
   assert.ok(data.equals(patch(table).data));
   const before = readTables(aot.image), after = readTables(data);
   assert.equal(before.count, after.count);
@@ -186,11 +238,32 @@ test("Windows 2.1.351 官方样本：静态重建、全量回读、英文参数�
     changed.push(en);
   }
   // 固定完整显示原文集合，而非仅断言命中数。误选同样数量的协议或模型文本也会失败。
-  assert.equal(sha(JSON.stringify(changed.sort())), "2be807a01120db711a23c0d2c7cacb6cb5f580a853fdd907827ef2e0344d0477");
-  for (const [i, zh] of [[7200, "你的提示词"], [178771, "选项："], [178772, "参数："], [185398, "命令："]]) {
+  assert.equal(sha(JSON.stringify(changed.sort())), is358
+    ? "bb8c9c1ab41cf2c711bb04790591c6728f311edfd25e4a6691844f0bf3427b4a"
+    : "2be807a01120db711a23c0d2c7cacb6cb5f580a853fdd907827ef2e0344d0477");
+  const [options, args, commands] = sample.titles;
+  for (const [i, zh] of [[sample.prompt, "你的提示词"], [options, "选项："], [args, "参数："], [commands, "命令："]]) {
     assert.equal(after.decode(after.cell(i)), zh);
   }
   assert.equal(sha(file), sourceHash);
+});
+
+test("2.1.358 保留内置 MCP 例外、插件参数和目录信任范围，同时兼容旧版语义", () => {
+  const table = new Map(require("../cli-translations.json").map(({ en, zh }) => [en, zh]));
+  for (const suffix of [" in dispatched sessions", ", ignoring all other MCP configurations"]) {
+    const old = table.get(`Only use MCP servers from --mcp-config${suffix}`);
+    const current = table.get(`Only use built-in MCP servers and those from --mcp-config${suffix}`);
+    assert.doesNotMatch(old, /内置/);
+    assert.match(current, /内置 MCP 服务器和 --mcp-config/);
+    assert.match(current, suffix.startsWith(",") ? /忽略其他所有 MCP 配置/ : /分派会话/);
+  }
+  assert.match(table.get("Disable all enabled plugins, except built-ins that are on by default"), /默认开启的内置插件除外/);
+  assert.match(table.get("Trust every worktree listed in this folder, now or later?"), /所有工作树.*今后新增/);
+  assert.match(table.get("Yes, I trust this repository and my home folder"), /此仓库和我的主目录/);
+  assert.match(table.get("Files here can run code without asking."), /不经询问.*运行代码/);
+  assert.match(table.get("Yes lets it pre-approve tools, add folders and run header commands."), /预先批准工具.*添加文件夹.*请求头/);
+  const option = [...table].find(([en]) => en.startsWith("Set a userConfig option declared"))[1];
+  for (const token of ["userConfig", ".mcpb", "user_config", "<server>.<key>=<value>", "/plugin configure"]) assert.ok(option.includes(token));
 });
 
 test("2.1.351 的帮助保留参数、示例和信任提醒", () => {
@@ -235,7 +308,7 @@ test("AOT 专用片段不进入通用主表和旧字节码池，不改变快捷�
   const { DISPLAY_FRAGMENTS } = require("../scripts/patch-aot.js");
   const { POOL_TRANSLATIONS } = require("../scripts/patch-bytecode.js");
   const main = new Set(require("../cli-translations.json").map(x => x.en));
-  const keys = text => text.match(/ctrl\+x (?:tab|c\/s|[fsx])|\/btw/g);
+  const keys = text => text.match(/ctrl\+x (?:tab|c\/f\/s|c\/s|[cfsx])|\/(?:btw|plan)/g);
   for (const [en, zh] of DISPLAY_FRAGMENTS) {
     assert.ok(!main.has(en) && !POOL_TRANSLATIONS.has(en), en);
     assert.deepEqual(keys(zh), keys(en), en);

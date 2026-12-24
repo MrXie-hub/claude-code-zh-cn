@@ -163,7 +163,8 @@ test("Windows x64：分段 AOT 只读首节，排除执行段、末节附加数�
   file.writeUInt32LE(512, pe + 60);
   file.write("BUNAOT01", 1024); // .text 中也可能出现同名 magic。
   file.fill(0xc3, code, tail);
-  file.fill(0xab, end, end + 8);
+  const aligned = Math.ceil(end / 4) * 4;
+  file.fill(0xab, aligned, aligned + 8);
   file.fill(0xcc, tail + 512);
   function section(name, offset, size, characteristics, mapped = size) {
     return { name, fileOffset: BigInt(offset), size: BigInt(size), characteristics,
@@ -173,7 +174,7 @@ test("Windows x64：分段 AOT 只读首节，排除执行段、末节附加数�
     { ...section(".text", 1024, 512, 0x60000020), virtualAddress: 4096n },
     section(".bundata", first, code - first, 0x40000040),
     section(".buncode", code, tail - code, 0x60000020),
-    section(".bundata", tail, 512, 0x40000040, end + 8 - tail),
+    section(".bundata", tail, 512, 0x40000040, aligned + 8 - tail),
   ];
   const read = (bytes, parts = sections, allowAot = true) => extractNativeBun({
     logging: { disable() {} }, parse: () => ({ format: "PE", sections: () => parts }),
@@ -184,6 +185,10 @@ test("Windows x64：分段 AOT 只读首节，排除执行段、末节附加数�
   assert.equal(aot.offset, start);
   assert.equal(aot.codeEnd, tail);
   assert.deepEqual(aot.image, file.subarray(start, code));
+  assert.ok(aligned > end);
+  const dirtyPadding = Buffer.from(file);
+  dirtyPadding[end] = 1;
+  assert.throws(() => read(dirtyPadding), /数据长度/);
   for (const at of [0, 60, pe, pe + 4, pe + 6, pe + 20, pe + 24, pe + 56, pe + 60,
     first, start, start + 32, start + 40, start + 64, start + 72, tail, entry + 8, entry + 28, offsets, end - 1]) {
     const bad = Buffer.from(file);

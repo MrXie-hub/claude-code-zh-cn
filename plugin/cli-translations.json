@@ -4527,6 +4527,14 @@
     "zh": "仅用于 STS 临时凭证。长期密钥请留空。"
   },
   {
+    "en": "Only use built-in MCP servers and those from --mcp-config in dispatched sessions",
+    "zh": "分派会话仅使用内置 MCP 服务器和 --mcp-config 指定的 MCP 服务器"
+  },
+  {
+    "en": "Only use built-in MCP servers and those from --mcp-config, ignoring all other MCP configurations",
+    "zh": "仅使用内置 MCP 服务器和 --mcp-config 指定的 MCP 服务器，忽略其他所有 MCP 配置"
+  },
+  {
     "en": "Only use MCP servers from --mcp-config in dispatched sessions",
     "zh": "分派会话仅使用 --mcp-config 中的 MCP 服务器"
   },
@@ -9665,5 +9673,421 @@
   {
     "en": "Minimal mode: skip hooks (those defined in settings and by installed plugins; features built into Claude Code and the hooks of your organization's managed plugins are unaffected), LSP, plugin sync, attribution, auto-memory, background prefetches, keychain reads, and CLAUDE.md auto-discovery. Sets CLAUDE_CODE_SIMPLE=1. Anthropic auth is strictly ANTHROPIC_API_KEY or apiKeyHelper via --settings (OAuth and keychain are never read). Third-party providers (Bedrock/Vertex/Foundry) use their own credentials. Skills still resolve via /skill-name. Explicitly provide context via: --system-prompt[-file], --append-system-prompt[-file], --add-dir (CLAUDE.md dirs), --mcp-config, --settings, --agents, --plugin-dir.",
     "zh": "极简模式：跳过设置和已安装插件定义的 Hook（不影响 Claude Code 内置功能和组织托管插件的 Hook）、LSP、插件同步、署名、自动记忆、后台预取、钥匙串读取和 CLAUDE.md 自动发现。设置 CLAUDE_CODE_SIMPLE=1。Anthropic 仅使用 ANTHROPIC_API_KEY 或通过 --settings 指定的 apiKeyHelper 认证，绝不读取 OAuth 或钥匙串。第三方提供商（Bedrock/Vertex/Foundry）使用各自的凭据。仍可通过 /skill-name 调用技能。请显式提供上下文：--system-prompt[-file]、--append-system-prompt[-file]、--add-dir（CLAUDE.md 目录）、--mcp-config、--settings、--agents、--plugin-dir。"
+  },
+  {
+    "en": "Choose the Life Sciences use case that applies to your requests",
+    "zh": "选择适用于你请求的生命科学使用场景"
+  },
+  {
+    "en": "View the verification programs your account is in",
+    "zh": "查看你的账号已加入的验证计划"
+  },
+  {
+    "en": "Start a background agent with the full conversation",
+    "zh": "使用完整对话启动后台代理"
+  },
+  {
+    "en": "Manage the background service",
+    "zh": "管理后台服务"
+  },
+  {
+    "en": "See your buddies and pick one to sit by the prompt",
+    "zh": "查看你的伙伴，选一个坐在输入框旁"
+  },
+  {
+    "en": "Claude is waiting on you. Answer it, then try again.",
+    "zh": "Claude 正在等你回复。请先回答，再重试。"
+  },
+  {
+    "en": "Claude gets this after you answer.",
+    "zh": "你回答后，Claude 才会收到这条消息。"
+  },
+  {
+    "en": "/threads isn't ready. Try again in a moment.",
+    "zh": "/threads 尚未就绪，请稍后重试。"
+  },
+  {
+    "en": "Talk to teammates and Claude in channels and threads",
+    "zh": "在频道和话题中与队友及 Claude 交流"
+  },
+  {
+    "en": "Claude Code was updated. Restart claude.",
+    "zh": "Claude Code 已更新。请重启 claude。"
+  },
+  {
+    "en": "Log in with SSO",
+    "zh": "使用 SSO 登录"
+  },
+  {
+    "en": "Fill in the email address on the login page",
+    "zh": "在登录页填入电子邮件地址"
+  },
+  {
+    "en": "The sign-in took too long. Try again.",
+    "zh": "登录超时，请重试。"
+  },
+  {
+    "en": "Claude Code can no longer receive the sign-in on this computer. Try again.",
+    "zh": "Claude Code 已无法在这台电脑上接收登录结果，请重试。"
+  },
+  {
+    "en": "Your organization's identity provider stopped the sign-in in your browser. You can try again or ask your administrator.",
+    "zh": "你所在组织的身份提供商在浏览器中中止了登录。你可以重试或联系管理员。"
+  },
+  {
+    "en": "Close this tab. Claude Code finishes the sign-in.",
+    "zh": "请关闭此标签页，Claude Code 将完成登录。"
+  },
+  {
+    "en": "Close this tab. Then try again from Claude Code.",
+    "zh": "请关闭此标签页，然后在 Claude Code 中重试。"
+  },
+  {
+    "en": "Sign-in not finished",
+    "zh": "登录未完成"
+  },
+  {
+    "en": "Yes, add it",
+    "zh": "是，添加它"
+  },
+  {
+    "en": "No, start without it",
+    "zh": "否，不添加，继续启动"
+  },
+  {
+    "en": "Add and trust this folder?",
+    "zh": "添加并信任此文件夹吗？"
+  },
+  {
+    "en": "Claude Code didn't start because this folder isn't trusted.\nRun claude again and choose Yes, or run it in another folder.",
+    "zh": "此文件夹不受信任，Claude Code 未启动。\n请重新运行 claude 并选择“是”，或在其他文件夹中运行。"
+  },
+  {
+    "en": "Claude Code didn't start because this folder isn't trusted.\nIf you trust it, open the link again and choose Yes.",
+    "zh": "此文件夹不受信任，Claude Code 未启动。\n如果你信任它，请重新打开链接并选择“是”。"
+  },
+  {
+    "en": "An earlier Yes doesn't cover it.",
+    "zh": "之前选择的“是”不适用于这里。"
+  },
+  {
+    "en": "A link started this session, so an earlier Yes doesn't count.",
+    "zh": "本次会话由链接启动，之前选择的“是”不适用。"
+  },
+  {
+    "en": "Trust this folder?",
+    "zh": "信任此文件夹吗？"
+  },
+  {
+    "en": "Yes lets it pre-approve tools, add folders and run header commands.",
+    "zh": "选择“是”将允许它预先批准工具、添加文件夹以及运行生成请求头的命令。"
+  },
+  {
+    "en": "No, continue without its permissions",
+    "zh": "否，不使用它授予的权限，继续操作"
+  },
+  {
+    "en": "Until you trust it, Claude Code asks each time it reads from git.",
+    "zh": "在你信任它之前，Claude Code 每次从 Git 读取信息时都会询问。"
+  },
+  {
+    "en": "Trust every worktree listed in this folder, now or later?",
+    "zh": "信任此文件夹列出的所有工作树，包括今后新增的工作树吗？"
+  },
+  {
+    "en": "Trust this repository and your home folder?",
+    "zh": "信任此仓库和你的主目录吗？"
+  },
+  {
+    "en": "Files here can run code without asking.",
+    "zh": "此处的文件可以不经询问直接运行代码。"
+  },
+  {
+    "en": "Yes, I trust this repository",
+    "zh": "是，我信任此仓库"
+  },
+  {
+    "en": "Yes, I trust this repository and my home folder",
+    "zh": "是，我信任此仓库和我的主目录"
+  },
+  {
+    "en": "Trust this repository?",
+    "zh": "信任此仓库吗？"
+  },
+  {
+    "en": "There may be more above: scroll up to read it",
+    "zh": "上方可能还有内容，向上滚动可查看"
+  },
+  {
+    "en": "These will apply without asking. Only proceed if you trust this configuration.",
+    "zh": "这些配置将直接生效，不再询问。仅在你信任此配置时继续。"
+  },
+  {
+    "en": "This folder's project settings (hooks, MCP servers, permission rules, helper commands) apply to what they run.",
+    "zh": "此文件夹中的项目设置（Hook、MCP 服务器、权限规则、辅助命令）也适用于这些会话运行的内容。"
+  },
+  {
+    "en": "Cloud sessions will use MCP tools in this folder:",
+    "zh": "云端会话将使用此文件夹中的 MCP 工具："
+  },
+  {
+    "en": "Remote Control starts Claude Code sessions in this folder, driven from your other devices:",
+    "zh": "远程控制将在此文件夹中启动 Claude Code 会话，由你的其他设备控制："
+  },
+  {
+    "en": "(server names contain unprintable characters)",
+    "zh": "（服务器名称包含不可打印字符）"
+  },
+  {
+    "en": "(directory names contain unprintable characters)",
+    "zh": "（目录名称包含不可打印字符）"
+  },
+  {
+    "en": "(rule names contain unprintable characters)",
+    "zh": "（规则名称包含不可打印字符）"
+  },
+  {
+    "en": "Enable selected",
+    "zh": "启用所选项"
+  },
+  {
+    "en": "You haven't trusted this repository.",
+    "zh": "你尚未信任此仓库。"
+  },
+  {
+    "en": "Adding a new directory:",
+    "zh": "正在添加新目录："
+  },
+  {
+    "en": "Yes, move here",
+    "zh": "是，切换到这里"
+  },
+  {
+    "en": "This command may have come from a link.",
+    "zh": "这条命令可能来自链接。"
+  },
+  {
+    "en": "This command came from a link.",
+    "zh": "这条命令来自链接。"
+  },
+  {
+    "en": "No, keep them off",
+    "zh": "否，保持停用"
+  },
+  {
+    "en": "No, don't use it",
+    "zh": "否，不使用"
+  },
+  {
+    "en": "No, stay put",
+    "zh": "否，留在原目录"
+  },
+  {
+    "en": "No, leave it out",
+    "zh": "否，不添加"
+  },
+  {
+    "en": "This session hasn't worked here before.",
+    "zh": "本次会话之前没有在这里工作过。"
+  },
+  {
+    "en": "Moving to a new directory:",
+    "zh": "正在切换到新目录："
+  },
+  {
+    "en": "Now in a new directory:",
+    "zh": "已切换到新目录："
+  },
+  {
+    "en": "A Yes is saved for later sessions.",
+    "zh": "选择“是”将保存此决定，供后续会话使用。"
+  },
+  {
+    "en": "Claude Code wants to use a worktree of:",
+    "zh": "Claude Code 想要使用以下仓库的工作树："
+  },
+  {
+    "en": "These apply to this session only if you trust it. Only proceed if you trust this configuration.",
+    "zh": "仅当你信任它时，这些设置才会应用于本次会话。仅在你信任此配置时继续。"
+  },
+  {
+    "en": "These will apply to this session as soon as you move. Only proceed if you trust this configuration.",
+    "zh": "切换目录后，这些设置会立即应用于本次会话。仅在你信任此配置时继续。"
+  },
+  {
+    "en": "No, keep my current model",
+    "zh": "否，保留当前模型"
+  },
+  {
+    "en": "Yes, and allow Claude to edit files in this project's .claude folder for this session",
+    "zh": "是，并允许 Claude 在本次会话中编辑此项目的 .claude 文件夹内的文件"
+  },
+  {
+    "en": "Yes, and allow Claude to edit files in its ~/.claude folder for this session",
+    "zh": "是，并允许 Claude 在本次会话中编辑其 ~/.claude 文件夹内的文件"
+  },
+  {
+    "en": "Trust this directory?",
+    "zh": "信任此目录吗？"
+  },
+  {
+    "en": "Trust this plugin directory?",
+    "zh": "信任此插件目录吗？"
+  },
+  {
+    "en": "No plugins match. Try a shorter or different search.\n",
+    "zh": "没有匹配的插件。请缩短搜索词或换个词重试。\n"
+  },
+  {
+    "en": "Run `claude plugin migrate --yes` to move:",
+    "zh": "运行 `claude plugin migrate --yes` 以迁移："
+  },
+  {
+    "en": "Skip the --prune confirmation prompt (required when input or output is piped or redirected)",
+    "zh": "跳过 --prune 的确认提示（输入或输出通过管道传递或重定向时必需）"
+  },
+  {
+    "en": "Overwrite an existing .claude-plugin/ at the target",
+    "zh": "覆盖目标位置已有的 .claude-plugin/ 目录"
+  },
+  {
+    "en": "Manifest description",
+    "zh": "清单描述"
+  },
+  {
+    "en": "Move the plugins instead of listing them",
+    "zh": "迁移插件，而非仅列出插件"
+  },
+  {
+    "en": "Built-in tools to keep from Claude in every case, even if granted (e.g. Agent TaskStop)",
+    "zh": "在每个用例中都禁止 Claude 使用的内置工具，即使已获授权也不例外（例如 Agent TaskStop）"
+  },
+  {
+    "en": "Preserve the plugin's persistent data directory (~/.claude/plugins/data/{id}/)",
+    "zh": "保留插件的持久数据目录（~/.claude/plugins/data/{id}/）"
+  },
+  {
+    "en": "Disable all enabled plugins, except built-ins that are on by default",
+    "zh": "停用所有已启用的插件，但默认开启的内置插件除外"
+  },
+  {
+    "en": "Print one machine-readable result line on stdout instead of the human message (same exit codes; not with --prune)",
+    "zh": "向 stdout 输出一行机器可读的结果，代替面向用户的消息（退出码不变；不能与 --prune 同用）"
+  },
+  {
+    "en": "Author email (default: git config user.email)",
+    "zh": "作者邮箱（默认：git config user.email）"
+  },
+  {
+    "en": "Keep scaffold directories for debugging",
+    "zh": "保留脚手架目录以便调试"
+  },
+  {
+    "en": "Prune at scope: user, project, or local",
+    "zh": "清理范围：user、project 或 local"
+  },
+  {
+    "en": "Installation scope: user, project, or local",
+    "zh": "安装范围：user、project 或 local"
+  },
+  {
+    "en": "Say why a session here would not run each plugin's hooks (requires --json)",
+    "zh": "说明在此启动的会话为何不运行各插件的 Hook（需要 --json）"
+  },
+  {
+    "en": "Delete what is set aside instead of restoring it",
+    "zh": "删除搁置的内容，而不是恢复它"
+  },
+  {
+    "en": "Skip the confirmation prompt (required when input or output is piped or redirected)",
+    "zh": "跳过确认提示（输入或输出通过管道传递或重定向时必需）"
+  },
+  {
+    "en": "List what would be removed without removing",
+    "zh": "只列出将移除的内容，不实际移除"
+  },
+  {
+    "en": "Include built-in plugins your organization's settings turn off (requires --json)",
+    "zh": "包括被组织设置停用的内置插件（需要 --json）"
+  },
+  {
+    "en": "Search the Anthropic Directory for plugins to install",
+    "zh": "在 Anthropic 目录中搜索可安装的插件"
+  },
+  {
+    "en": "Uninstall from scope: user, project, or local",
+    "zh": "从指定范围卸载：user、project 或 local"
+  },
+  {
+    "en": "Author name (default: git config user.name)",
+    "zh": "作者姓名（默认：git config user.name）"
+  },
+  {
+    "en": "Also remove auto-installed dependencies that are no longer needed (requires -y in non-interactive contexts)",
+    "zh": "同时移除不再需要的自动安装的依赖项（非交互模式下需要 -y）"
+  },
+  {
+    "en": "Remove the marketplace declaration from a specific settings scope: user, project, or local. Omit to remove it from every scope.",
+    "zh": "从指定的设置范围移除插件市场声明：user、project 或 local。省略此项则从所有范围移除。"
+  },
+  {
+    "en": "Move installed plugins to their new marketplace",
+    "zh": "将已安装的插件迁移到新市场"
+  },
+  {
+    "en": "Writing plan…",
+    "zh": "正在编写计划…"
+  },
+  {
+    "en": "Not sent · enter to send",
+    "zh": "尚未发送 · 按 Enter 发送"
+  },
+  {
+    "en": "fork finished · /tasks to read it",
+    "zh": "分叉任务已完成 · 用 /tasks 查看"
+  },
+  {
+    "en": "side chat updated · /btw to read it",
+    "zh": "侧边对话已更新 · 用 /btw 查看"
+  },
+  {
+    "en": "reload held, run /reload-plugins to apply it",
+    "zh": "已暂缓重新加载，运行 /reload-plugins 使其生效"
+  },
+  {
+    "en": "Waiting for team lead approval…",
+    "zh": "正在等待团队负责人批准…"
+  },
+  {
+    "en": "A proxy or gateway that buffers streaming responses can cause this · set CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to change the first wait",
+    "zh": "会缓冲流式响应的代理或网关可能导致此问题 · 设置 CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS 可调整首次等待时间"
+  },
+  {
+    "en": "Built-in plugins don't appear in `claude plugin list`. To see the ones available in a session, run /plugin in Claude Code and open the Built-in tab.",
+    "zh": "内置插件不显示在 `claude plugin list` 中。要查看会话中可用的内置插件，请在 Claude Code 中运行 /plugin 并打开“内置”选项卡。"
+  },
+  {
+    "en": "If this plugin is already installed from another marketplace, switch to this copy: install it, carry your plugin settings over, and uninstall the other. Only between Anthropic Directory and Anthropic's official marketplaces",
+    "zh": "若已从另一市场安装此插件，则切换到这个副本：安装它、迁移插件设置并卸载旧副本。仅限 Anthropic 目录与 Anthropic 官方市场之间的切换"
+  },
+  {
+    "en": "Install <plugin> (its bare name) from the marketplace at this source: owner/repo, a git or https URL, or a path. A marketplace not added yet is added first, in user settings, under the same checks as 'plugin marketplace add'",
+    "zh": "从指定来源的插件市场安装 <plugin>（只填插件名）。来源可以是 owner/repo、git 或 https URL，也可以是路径。若尚未添加该市场，会先将其添加到用户设置，检查规则与 `claude plugin marketplace add` 相同"
+  },
+  {
+    "en": "Accept the displayed marketplace-declared command without the confirmation prompt — a plugin installed by running a command, or one whose archive is fetched through a headersHelper command (required when stdin or stdout is not a TTY)",
+    "zh": "不再提示确认，直接接受所显示的市场声明命令，适用于通过命令安装的插件或通过 headersHelper 命令获取归档的插件（stdin 或 stdout 不是 TTY 时必需）"
+  },
+  {
+    "en": "Set a userConfig option declared in the plugin's manifest, or a bundled .mcpb server's own user_config field as <server>.<key>=<value> (a bare key works when only one bundled server declares it). Repeatable. Values are validated against the schema and stored via the same path as the interactive /plugin configure flow.",
+    "zh": "设置插件清单声明的 userConfig 选项，或用 <server>.<key>=<value> 设置随附 .mcpb 服务器自身的 user_config 字段（只有一个随附服务器声明该键时可只写键名）。可重复指定。值会按 schema 校验，并以交互式 /plugin configure 流程相同的方式保存。"
+  },
+  {
+    "en": "The ceiling is checked before each run launches, so overrun is bounded to the runs in flight (one, or up to --concurrency) — when a run breaches, paid graders (llm/baseline) are skipped while free graders still score it. Runs are already bounded by max_turns and timeout_seconds — only set this when you need a strict budget",
+    "zh": "每次运行启动前都会检查费用上限，因此只有已在执行的任务可能超支（通常为 1 个，最多为 --concurrency 指定的数量）。某次运行超限时，会跳过付费评分器（llm/baseline），免费评分器仍会评分。运行已受 max_turns 和 timeout_seconds 限制，仅在需要严格控制预算时设置此项"
+  },
+  {
+    "en": "Remove a configured marketplace",
+    "zh": "移除已配置的插件市场"
   }
 ]

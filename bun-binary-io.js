@@ -351,9 +351,13 @@ function extractSplitPE(sections, file) {
         Number(s.virtualAddress) + Number(s.virtualSize) > first.rva)) {
     throw new Error("Bun AOT PE 节重叠或不连续");
   }
-  // 末节的映射范围内还有 8 字节非 Bun 数据。用首节长度头交叉核对真实 trailer 终点。
+  // trailer 后按 4 字节对齐，再接 8 字节非 Bun 数据。2.1.351 无填充，2.1.358 有 3 个零字节。
+  // 只把长度头指定的内容交给 Bun 解析器，不能把对齐字节或节末数据算入 trailer。
   const end = first.start + 8 + Number(file.readBigUInt64LE(first.start));
-  if (end <= last.start || end + 8 !== last.end) throw new Error("Bun AOT PE 数据长度不匹配");
+  const aligned = Math.ceil(end / 4) * 4;
+  if (end <= last.start || aligned + 8 !== last.end || file.subarray(end, aligned).some(b => b !== 0)) {
+    throw new Error("Bun AOT PE 数据长度不匹配");
+  }
   return extractSplitAot(file, "PE", first, code, { start: last.start, end }, "B:/~BUN/root/cli");
 }
 

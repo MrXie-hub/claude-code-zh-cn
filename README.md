@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 <!-- readme-support-window:badges:start -->
 [![npm](https://img.shields.io/badge/npm-2.1.92--2.1.112-green)](./docs/support-matrix.md)
-[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.351-green)](./docs/support-matrix.md)
+[![macOS native](https://img.shields.io/badge/macos%20native-2.1.113--2.1.358-green)](./docs/support-matrix.md)
 [![Linux native](https://img.shields.io/badge/linux%20native-2.1.220--2.1.285-green)](./docs/support-matrix.md)
 [![Windows native](https://img.shields.io/badge/windows%20native-2.1.113--2.1.351-green)](./docs/support-matrix.md)
 <!-- readme-support-window:badges:end -->
@@ -28,11 +28,11 @@
 
 ---
 
-> **[macOS arm64 · Claude Code `2.1.351`](./docs/macos-2.1.351-local-validation.md)**：插件 `2.26.0` 在官方 CLI 副本上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。未验证 `2.1.333` 至 `2.1.350`。此前的 `2.1.332` 验收记录：[macOS arm64](./docs/macos-2.1.332-local-validation.md) · [Windows x64](./docs/windows-2.1.332-local-validation.md)。
+> **[macOS arm64 · Claude Code `2.1.358`](./docs/cli-2.1.358-validation.md)**：本分支插件 `2.28.0` 在官方原生 CLI 副本上实测汉化 1123 处，11 个帮助入口均正常退出，仍属部分汉化。从 [2.1.351](./docs/macos-2.1.351-local-validation.md) 升级后可恢复中文，卸载还原新版原件。未验证 `2.1.352` 至 `2.1.357`。
 >
-> **[Windows x64 · Claude Code `2.1.351`](./docs/windows-2.1.351-local-validation.md)**：插件 `2.27.0` 在 Windows Server 2022 上实测汉化 1013 处，11 个帮助入口全部正常退出，仍属部分汉化。从 `2.1.332` 升级后，PowerShell 启动器可恢复中文；卸载后还原 `2.1.351` 官方原件。中间版本未纳入[支持矩阵](./docs/support-matrix.md)。
+> **Windows x64**：`2.1.358` 仅完成静态检查，尚未在 Windows 运行。[已验证上限仍为 2.1.351](./docs/windows-2.1.351-local-validation.md)。其他平台及未收录版本见[支持矩阵](./docs/support-matrix.md)。
 >
-> **安装 `2.1.351` 的汉化**：Windows x64 请从 [v2.27.0](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0) 下载 **Source code (zip)**，解压后按下方说明运行 `install.ps1`。macOS arm64 可使用下方远程脚本，或在同一版源码目录运行 `bash install.sh`。
+> **安装 macOS `2.1.358` 的汉化**：请在本分支源码目录运行 `bash install.sh`。下方远程脚本安装的是已发布版本，不包含本次开发版改动。
 
 ## 📢 赞助商
 
@@ -99,7 +99,7 @@ https://github.com/user-attachments/assets/ff572893-f927-402c-9217-f68f04f4c9d5
 curl -fsSL https://github.com/MrXie-hub/claude-code-zh-cn/releases/latest/download/install-remote.sh | bash
 ```
 
-**Windows：** 先关闭所有 Claude Code 终端窗口。从本 fork 的 [v2.27.0 Release](https://github.com/MrXie-hub/claude-code-zh-cn/releases/tag/v2.27.0) 下载 **Source code (zip)**，解压后在含 `install.ps1` 的目录打开 PowerShell。Windows 汉化副本的原厂签名不再有效；若设备要求有效的厂商签名，请保留官方原件。
+**Windows：** 先关闭所有 Claude Code 终端窗口。选择与 CLI 版本匹配、已在 Windows 验证的插件源码，在含 `install.ps1` 的目录打开 PowerShell。Windows 汉化副本的原厂签名不再有效；若设备要求有效的厂商签名，请保留官方原件。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -107,7 +107,7 @@ claude --version
 claude --help
 ```
 
-使用 Git 时，首次运行 `git clone https://github.com/MrXie-hub/claude-code-zh-cn.git`。在干净的克隆目录里运行 `git fetch origin --tags`，再用 `git switch --detach v2.27.0` 选中本版源码。`v2.27.0` 是插件标签，不是 CLI 版本。多台设备请使用同一个插件版本，分别运行安装命令，不要复制 `claude.exe` 或 `.zh-cn-backup`。
+使用 Git 时，首次运行 `git clone https://github.com/MrXie-hub/claude-code-zh-cn.git`。在干净的克隆目录里运行 `git fetch origin --tags`，再切换到目标插件标签或已验收的提交。插件版本和 CLI 版本不同。多台设备请使用同一个插件版本，分别运行安装命令，不要复制 `claude.exe` 或 `.zh-cn-backup`。
 
 ### 选项 B：通过 Claude Code 官方插件市场安装
 
@@ -163,7 +163,7 @@ claude plugin install claude-code-zh-cn@claude-code-zh-cn --scope user
 | Spinner 动词 | 187 个 | `spinnerVerbs` |
 | Spinner 提示 | 41 条 | `spinnerTipsOverride` |
 | 系统通知 | 6 条 | Notification Hook 拦截翻译 |
-| UI 文字中文化 | 2414 条翻译，`2.1.112` 实测 1786 处有效 patch | 字符串 Token 安全 Patch |
+| UI 文字中文化 | 2520 条翻译，`2.1.112` 实测 1790 处有效 patch | 字符串 Token 安全 Patch |
 | 防崩与降级 | 启动前校验 | 原生补丁验证失败时保留当前程序和已有备份 |
 
 <details>
@@ -177,7 +177,7 @@ Claude Code 的 UI 文案随构建形式而异：旧版保留 JavaScript 源码�
 4. **Layer 4 安全 Patch**：
    - 按构建选择源码、字节码或 AOT 处理器。macOS arm64 和 Windows x64 分别核对 AOT 原件指纹和显示常量编号；不改共享原文、标识符表内容和可执行段。
    - 从原始备份生成候选副本，经版本与中文帮助自检后再替换。macOS 副本使用本地签名；Windows 副本修改后原厂 Authenticode 签名不再有效。若设备策略要求厂商签名，请保留官方原件。
-   - 未知的 AOT 构建保持原样。插件按词表 patch 硬编码文字（2414 条翻译；代表版本 `2.1.112` 实测 1786 处有效 patch），命中数因构建而异，不代表覆盖率。
+   - 未知的 AOT 构建保持原样。插件按词表 patch 硬编码文字（2520 条翻译；代表版本 `2.1.112` 实测 1790 处有效 patch），命中数因构建而异，不代表覆盖率。
 
 </details>
 
@@ -192,7 +192,7 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 |------|-----------|------|
 | macOS / Linux / WSL · npm 全局安装 | `2.1.92 - 2.1.112` | 翻译最完整；launcher 启动前自修复 + `session-start` 兜底 |
 | macOS · 官方安装器（native） | `2.1.110 - 2.1.112` | 需要 `node-lief` |
-| macOS · native binary（arm64） | `2.1.113 - 2.1.351` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
+| macOS · native binary（arm64） | `2.1.113 - 2.1.358` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
 | Linux · native binary（x64 glibc） | `2.1.220 - 2.1.285` | 需要 `node-lief >=1.3.0`；未收录版本先本机验证，不含 arm64、musl |
 | Windows · npm（PowerShell） | `2.1.92 - 2.1.112` | 用 install.ps1，需 PowerShell 5.1+ |
 | Windows · native .exe（x64） | `2.1.113 - 2.1.351` 内的已验证版本 | 需要 `node-lief`；个别版本未收录，见支持矩阵 |
@@ -276,7 +276,7 @@ macOS arm64 的 Claude Code `2.1.296` 显示模块包含 `using` 语法，界面
 
 ## 🌐 English Description
 
-**claude-code-zh-cn** is a Simplified Chinese localization plugin for [Claude Code CLI](https://github.com/anthropics/claude-code). It translates 187 spinner verbs, 41 spinner tips, 2414 UI translations, notification messages, and more.
+**claude-code-zh-cn** is a Simplified Chinese localization plugin for [Claude Code CLI](https://github.com/anthropics/claude-code). It translates 187 spinner verbs, 41 spinner tips, 2520 UI translations, notification messages, and more.
 
 👉 **Full English documentation is available in [README.en.md](./README.en.md).**
 
