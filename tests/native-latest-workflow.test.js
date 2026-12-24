@@ -68,6 +68,16 @@ test("手动单验 Windows 时不运行其他原生平台，也不能创建支�
   assert.match(job("propose-update"), /!inputs\.windows_only/);
 });
 
+test("手动单验 macOS 时不运行 Windows/Linux，也不能创建支持 PR", () => {
+  const workflow = readWorkflow();
+  const job = name => workflow.split(`\n  ${name}:`)[1].split(/\n  [\w-]+:/)[0];
+  assert.match(workflow, /macos_only:[^]*?type: boolean\s+default: false/);
+  assert.match(job("verify"), /'workflow_dispatch' && !inputs\.windows_only/);
+  assert.match(job("verify-windows"), /'workflow_dispatch' && !inputs\.macos_only/);
+  assert.match(job("verify-linux"), /'workflow_dispatch' && !inputs\.windows_only && !inputs\.macos_only/);
+  assert.match(job("propose-update"), /!inputs\.macos_only/);
+});
+
 test("native latest candidate verification waits for workflow validation", () => {
   const workflow = readWorkflow();
 

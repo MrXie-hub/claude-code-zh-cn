@@ -12,6 +12,10 @@ on:
         description: "只验收 Windows x64，不创建多平台支持 PR"
         type: boolean
         default: false
+      macos_only:
+        description: "只验收 macOS arm64，不创建多平台支持 PR"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 3 * * *"
 
@@ -220,7 +224,7 @@ jobs:
   verify-windows:
     name: Verify Windows native candidate
     needs: validate
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.macos_only) }}
     runs-on: windows-2022
     timeout-minutes: 45
     permissions:
@@ -423,7 +427,7 @@ jobs:
   verify-linux:
     name: Verify Linux native candidate
     needs: validate
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.windows_only) }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.windows_only && !inputs.macos_only) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -456,7 +460,7 @@ jobs:
   propose-update:
     name: Open verified native support PR
     needs: [verify, verify-windows, verify-linux]
-    if: ${{ github.ref == 'refs/heads/main' && !inputs.windows_only && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.windows_only && !inputs.macos_only && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
