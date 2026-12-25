@@ -33,8 +33,8 @@ test("native latest candidate workflow runs on macOS arm64 with native dependenc
 
   const macJob = workflow.slice(workflow.indexOf("\n  verify:"), workflow.indexOf("\n  verify-windows:"));
   assert.match(macJob, /if:\s*\$\{\{\s*github\.event_name == 'schedule' \|\| \(github\.event_name == 'workflow_dispatch' && !inputs\.windows_only\)\s*\}\}/);
-  assert.match(workflow, /runs-on:\s*macos-15\b/);
-  assert.match(workflow, /macOS 15 arm64/);
+  assert.match(workflow, /runs-on:\s*macos-26\b/);
+  assert.match(workflow, /macOS 26 arm64/);
   assert.match(workflow, /actions\/setup-node@v\d+/);
   assert.match(workflow, /node-version:\s*24/);
   assert.match(workflow, /\bnpm\s+install\b[^\n]*\bnode-lief\b/);

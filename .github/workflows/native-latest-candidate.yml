@@ -42,8 +42,8 @@ jobs:
     name: Verify macOS native candidate
     needs: validate
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.windows_only) }}
-    # GitHub currently maps macos-15 to the macOS 15 arm64 hosted runner.
-    runs-on: macos-15
+    # GitHub maps macos-26 to the standard macOS 26 arm64 hosted runner.
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
